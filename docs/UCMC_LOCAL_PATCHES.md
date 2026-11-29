@@ -30,5 +30,6 @@ corrects unmatched Confirmed-track expiry; `GroundMapper.mapto` optionally raise
 image-space uncertainty on clipped axes; `runner.py` optionally shares one
 upstream tracker across classes and assigns an offline confidence-weighted class
 to each track. These change project behavior when enabled, even though the clone
-source is preserved. The val-selected v3 configuration enables these adaptations.
-See [the v3 report](TRACKING_REFINEMENT_V3_REPORT.md) for ablations and limits.
+source is preserved. The E10 validation baseline enables these adaptations;
+the validation search measures their effects again on E10 detections.
+See [the current tuning protocol](ucmc/TRACKING_VAL_TUNING_PROTOCOL.md).

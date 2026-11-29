@@ -48,7 +48,9 @@ from src.tracking.gmc import (
     load_or_estimate_gmc,
 )
 from src.tracking.runner import _Provider, interpolate_tracks, run_tracking
-from src.tracking.tuning import SMOKE_SEQUENCES, run_smoke, tune
+from src.tracking.tuning import (
+    HOLDOUT_SEQUENCES, SMOKE_SEQUENCES, TUNE_SEQUENCES, run_smoke, tune,
+)
 
 
 def box(frame=1, track=1, category=0, x=20, y=20, w=20, h=20):
@@ -470,6 +472,84 @@ class TrackingTests(unittest.TestCase):
                 resume=True,
             )
 
+    def test_frame_trace_preserves_outputs_and_is_verified_on_resume(self):
+        registry = self.camera()
+        rows = [[f, 0, 0.9, 20, 20, 40, 40] for f in range(1, 7)]
+        pd.DataFrame(rows, columns=SOURCE_COLUMNS).to_csv(
+            self.det / "S1.csv", index=False
+        )
+        (self.det / "detection_handoff_config.json").write_text(
+            json.dumps(
+                dict(
+                    conf_threshold=0.05,
+                    class_mapping={str(k): v for k, v in CLASS_NAMES.items()},
+                )
+            )
+        )
+        config = dict(class_mode="shared_vote", hp=True)
+        run_tracking(self.dataset, self.det, registry, self.run, config)
+        traced = self.root / "traced"
+        run_tracking(
+            self.dataset,
+            self.det,
+            registry,
+            traced,
+            config,
+            trace_frames=(2, 4),
+        )
+        self.assertEqual(
+            sha256_file(self.run / "tracks/S1.csv"),
+            sha256_file(traced / "tracks/S1.csv"),
+        )
+        costs = pd.read_csv(traced / "association_trace/S1_costs.csv")
+        self.assertEqual(set(costs.frame_id), {2, 3, 4})
+        self.assertEqual(set(costs.class_id), {0})
+        assignments = pd.read_csv(
+            traced / "association_trace/S1_assignments.csv"
+        )
+        self.assertEqual(set(assignments.class_id), {0})
+        np.testing.assert_allclose(
+            costs.cost, costs.mahalanobis + costs.logdet_s
+        )
+        path = traced / "association_trace/S1_costs.csv"
+        path.write_text("changed")
+        with self.assertRaisesRegex(ValueError, "Saved output changed"):
+            run_tracking(
+                self.dataset,
+                self.det,
+                registry,
+                traced,
+                config,
+                trace_frames=(2, 4),
+                resume=True,
+            )
+
+    def test_cli_trace_rejects_test_sequences_before_creating_output(self):
+        from scripts.tracking.tracking_pipeline import main
+
+        self.fixture()
+        path = self.dataset / "metadata/sequences.csv"
+        table = pd.read_csv(path)
+        table["split"] = "test"
+        table.to_csv(path, index=False)
+        args = [
+            "tracking_pipeline.py",
+            "run",
+            "--dataset",
+            str(self.dataset),
+            "--sequences",
+            self.seq,
+            "--trace-frames",
+            "1",
+            "6",
+            "--output",
+            str(self.run),
+        ]
+        with patch("sys.argv", args), self.assertRaises(SystemExit) as exc:
+            main()
+        self.assertEqual(exc.exception.code, 2)
+        self.assertFalse(self.run.exists())
+
     def test_missing_review_preflight_does_not_create_a_run(self):
         registry = self.camera(False)
         with self.assertRaisesRegex(ValueError, "no tracking started"):
@@ -606,6 +686,13 @@ class TrackingTests(unittest.TestCase):
                 },
             ):
                 exec(notebook.cells[2].source, namespace)
+                # The tuning notebook separates root discovery from input settings.
+                if "DATASET" not in namespace:
+                    settings = next(
+                        cell for cell in notebook.cells
+                        if cell.cell_type == "code" and "DATASET = Path(" in cell.source
+                    )
+                    exec(settings.source, namespace)
             self.assertEqual(namespace["ROOT"], ROOT)
             self.assertEqual(namespace["DATASET"], self.dataset)
         registry = self.camera()
@@ -709,9 +796,9 @@ class TrackingTests(unittest.TestCase):
         self.assertTrue(buttons["Lưu và xác nhận đã duyệt"].disabled)
 
     def test_tuning_schedule_is_bounded_and_ties_are_deterministic(self):
-        names = [f"S{i}" for i in range(12)]
+        names = TUNE_SEQUENCES + HOLDOUT_SEQUENCES
 
-        def trial(*args):
+        def trial(*args, **kwargs):
             config, role = args[4], args[-1]
             return dict(
                 config_id=str(sorted(config.items())),
@@ -731,6 +818,8 @@ class TrackingTests(unittest.TestCase):
             )
 
         with patch("src.tracking.tuning._val", return_value=names), patch(
+            "src.tracking.tuning._inputs", return_value={}
+        ), patch(
             "src.tracking.tuning._preflight", return_value={}
         ), patch(
             "src.tracking.tuning.evaluation_fingerprint", return_value="test"

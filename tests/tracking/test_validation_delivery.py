@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from scripts.revalidate_tracking import finalize
+from scripts.tracking.revalidate_tracking import finalize
 
 
 class ValidationDeliveryTest(unittest.TestCase):

@@ -5,8 +5,8 @@ import os
 import unittest
 from pathlib import Path
 
-from scripts.compare_tracking_cmc import rank
-from scripts.finalize_reviewed_tracking import candidate_configs, lock_json
+from scripts.tracking.compare_tracking_cmc import rank
+from scripts.tracking.finalize_reviewed_tracking import candidate_configs, lock_json
 from src.tracking.common import (
     fingerprint,
     image_fingerprint,

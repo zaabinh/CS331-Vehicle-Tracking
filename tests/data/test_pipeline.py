@@ -12,10 +12,10 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd
 import yaml
 from PIL import Image
-from scripts.prepare_dataset import prepare
-from scripts.package_dataset import package
-from scripts.create_subset import create_subset
-from scripts.rebase_dataset import rebase
+from scripts.data.prepare_dataset import prepare
+from scripts.data.package_dataset import package
+from scripts.data.create_subset import create_subset
+from scripts.data.rebase_dataset import rebase
 from src.data.parse_detrac import parse_detrac, inspect_raw
 from src.data.split import create_splits, load_splits
 from src.data.utils import xywh_to_yolo

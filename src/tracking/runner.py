@@ -31,6 +31,7 @@ from .detections import (
     load_cached_detections,
 )
 from .lifecycle import update_tracker
+from .trace import COST_COLUMNS, capture_costs
 
 TRACK_COLUMNS = [
     "frame_id",
@@ -67,7 +68,9 @@ class _Provider:
         affine = self.transforms[frame_id]
         center = affine[:, :2] @ [u, v - h / 2] + affine[:, 2]
         wh = affine[:, :2] @ [w, h]
-        position, _ = self.mapper.uv2xy([center[0], center[1] + wh[1] / 2], np.eye(2))
+        position, _ = self.mapper.uv2xy(
+            [center[0], center[1] + wh[1] / 2], np.eye(2)
+        )
         return float(position[0, 0]), float(position[1, 0])
 
 
@@ -85,10 +88,13 @@ def interpolate_tracks(table, max_age):
                 for frame in range(left.frame_id + 1, right.frame_id):
                     weight = (frame - left.frame_id) / gap
                     box = [
-                        (1 - weight) * getattr(left, c) + weight * getattr(right, c)
+                        (1 - weight) * getattr(left, c)
+                        + weight * getattr(right, c)
                         for c in ["x", "y", "w", "h"]
                     ]
-                    extra.append([frame, left.track_id, left.class_id, *box, -1.0])
+                    extra.append(
+                        [frame, left.track_id, left.class_id, *box, -1.0]
+                    )
     return pd.concat(
         [table, pd.DataFrame(extra, columns=TRACK_COLUMNS)], ignore_index=True
     ).sort_values(["frame_id", "track_id"])
@@ -148,6 +154,7 @@ def run_tracking(
     allow_unreviewed=False,
     trace=False,
     fix_coasting=False,
+    trace_frames=None,
 ):
     """Run full timelines; shared association and offline class voting are opt-in."""
     upstream, dataset, detections, output = (
@@ -157,9 +164,21 @@ def run_tracking(
         Path(output),
     )
     config = resolve_config(config)
+    if trace_frames is not None:
+        if (
+            not isinstance(trace_frames, (tuple, list))
+            or len(trace_frames) != 2
+            or any(type(f) is not int for f in trace_frames)
+            or not 1 <= trace_frames[0] <= trace_frames[1]
+        ):
+            raise ValueError(
+                "Trace requires an inclusive positive frame range"
+            )
+        trace = True
     metadata = read_sequences(dataset)
     selected = sorted(
-        sequences or [s for s, info in metadata.items() if info["split"] == "val"]
+        sequences
+        or [s for s, info in metadata.items() if info["split"] == "val"]
     )
     if (
         not selected
@@ -190,7 +209,8 @@ def run_tracking(
             errors.append(f"{sequence}/{method}: {exc}")
     if errors:
         raise ValueError(
-            "Camera preflight failed; no tracking started:\n" + "\n".join(errors)
+            "Camera preflight failed; no tracking started:\n"
+            + "\n".join(errors)
         )
     handoff_path = detections / "detection_handoff_config.json"
     handoff = json.loads(handoff_path.read_text())
@@ -198,7 +218,9 @@ def run_tracking(
     if handoff.get("class_mapping") != expected:
         raise ValueError("Detector handoff class mapping differs from dataset")
     if config["conf"] < float(handoff["conf_threshold"]):
-        raise ValueError("Requested confidence is below the detector export floor")
+        raise ValueError(
+            "Requested confidence is below the detector export floor"
+        )
     files = {s: find_detection_csv(detections, s) for s in selected}
     code_files = list((upstream / "tracker").glob("*.py")) + list(
         Path(__file__).parent.glob("*.py")
@@ -218,19 +240,38 @@ def run_tracking(
         metadata=sha256_file(dataset / "metadata/sequences.csv"),
         code={str(p.resolve()): sha256_file(p) for p in sorted(code_files)},
     )
-    if config["cmc"]:
+    if config["cmc"] or config["stabilize"]:
         from .gmc import load_or_estimate_gmc
 
         provenance["images"] = {
             s: image_fingerprint(find_sequence_images(dataset, s))
             for s in selected
         }
+    if config["stabilize"]:
+        from .stabilize import (
+            PARAMETERS,
+            frame_mapper,
+            reference_of,
+            stabilize_sequence,
+        )
+
+        references = {
+            s: reference_of(calibration, s, cameras[s]) for s in selected
+        }
+        provenance["stabilize"] = dict(
+            parameters=PARAMETERS,
+            references={s: list(r) for s, r in references.items()},
+        )
     if fix_coasting:
         provenance["fix_coasting"] = True
+    if trace_frames is not None:
+        provenance["trace_frames"] = list(trace_frames)
     key = fingerprint(provenance)
     manifest_path = output / "run_manifest.json"
     previous = (
-        json.loads(manifest_path.read_text()) if manifest_path.is_file() else None
+        json.loads(manifest_path.read_text())
+        if manifest_path.is_file()
+        else None
     )
     if previous:
         if not resume or previous.get("fingerprint") != key:
@@ -245,7 +286,9 @@ def run_tracking(
             logging.info("Reusing matching completed run: %s", output)
             return previous
     elif output.exists() and any(output.iterdir()):
-        raise FileExistsError(f"Nonempty run directory without a manifest: {output}")
+        raise FileExistsError(
+            f"Nonempty run directory without a manifest: {output}"
+        )
     output.mkdir(parents=True, exist_ok=True)
     for folder in ["tracks", "raw_tracks", "mot", "sequence_reports"]:
         (output / folder).mkdir(exist_ok=True)
@@ -280,10 +323,13 @@ def run_tracking(
             )
             by_frame = detections_by_frame(rows)
             adapt_seconds = time.perf_counter() - begin
-            mapper = GroundMapper(cameras[sequence]["A_ground_to_image"])
-            transforms = None
+            mapper = GroundMapper(
+                cameras[sequence]["A_ground_to_image"],
+                cameras[sequence].get("image_points"),
+            )
+            transforms, homographies = None, None
             cmc_started = time.perf_counter()
-            if config["cmc"]:
+            if config["cmc"] or config["stabilize"]:
                 transforms, gmc_manifest = load_or_estimate_gmc(
                     sequence,
                     find_sequence_images(dataset, sequence),
@@ -296,11 +342,34 @@ def run_tracking(
                     output / "sequence_reports" / f"{sequence}_gmc.json",
                     gmc_manifest,
                 )
-            cmc_seconds = time.perf_counter() - cmc_started if config["cmc"] else 0.0
+            if config["stabilize"]:
+                homographies, stabilize_manifest = stabilize_sequence(
+                    dataset,
+                    detections,
+                    metadata,
+                    sequence,
+                    references[sequence],
+                    cameras[sequence],
+                    by_frame,
+                    transforms,
+                    cache,
+                    provenance["detections"][sequence],
+                )
+                write_json(
+                    output / "sequence_reports" / f"{sequence}_stabilize.json",
+                    stabilize_manifest,
+                )
+            cmc_seconds = (
+                time.perf_counter() - cmc_started
+                if config["cmc"] or config["stabilize"]
+                else 0.0
+            )
             provider = _Provider(mapper, transforms)
             kalman_cls.count = 1
             categories = (
-                [None] if config["class_mode"] == "shared_vote" else CLASS_NAMES
+                [None]
+                if config["class_mode"] == "shared_vote"
+                else CLASS_NAMES
             )
             trackers = {
                 c: tracker_cls(
@@ -325,6 +394,15 @@ def run_tracking(
             for frame in range(1, int(info["num_frames"]) + 1):
                 clock = time.perf_counter()
                 class_dets = {c: [] for c in categories}
+                frame_map = (
+                    mapper
+                    if homographies is None
+                    else frame_mapper(
+                        cameras[sequence]["A_ground_to_image"],
+                        cameras[sequence].get("image_points"),
+                        homographies[frame],
+                    )
+                )
                 for row in by_frame.get(frame, []):
                     if row[6] < config["conf"]:
                         continue
@@ -339,17 +417,20 @@ def run_tracking(
                         class_id=int(row[7]),
                     )
                     try:
-                        detection.y, detection.R = mapper.mapto(
+                        detection.y, detection.R = frame_map.mapto(
                             row[2:6],
                             cameras[sequence]["image_size"],
                             config["boundary_sigma"],
+                            config["horizon_margin_px"],
                         )
                     except ValueError as exc:
                         raise ValueError(
                             f"{sequence}/frame {frame}/det {int(row[1])}: {exc}"
                         ) from exc
                     category = (
-                        None if config["class_mode"] == "shared_vote" else int(row[7])
+                        None
+                        if config["class_mode"] == "shared_vote"
+                        else int(row[7])
                     )
                     class_dets[category].append(detection)
                 mapped_seconds += time.perf_counter() - clock
@@ -358,36 +439,23 @@ def run_tracking(
                     dets = class_dets[category]
                     # Record actual costs without changing upstream assignment.
                     tracing = trace and (
-                        sequence == "MVI_39771"
-                        and (frame <= 60 or 370 <= frame <= 505)
-                        or sequence == "MVI_20052"
-                        and 520 <= frame <= 650
+                        trace_frames[0] <= frame <= trace_frames[1]
+                        if trace_frames is not None
+                        else (
+                            sequence == "MVI_39771"
+                            and (frame <= 60 or 370 <= frame <= 505)
+                            or sequence == "MVI_20052"
+                            and 520 <= frame <= 650
+                        )
                     )
                     previous_ids = {t.id for t in tracker.trackers}
-                    originals = []
                     if tracing:
-                        lookup = {d.y.tobytes(): d.id for d in dets}
-                        for track in tracker.trackers:
-                            original = track.distance
-                            originals.append((track, original))
-
-                            def distance(
-                                y, covariance, original=original, tid=track.id
-                            ):
-                                cost = original(y, covariance)
-                                trace_costs.append(
-                                    [
-                                        frame,
-                                        category,
-                                        tid,
-                                        lookup.get(y.tobytes()),
-                                        float(cost),
-                                    ]
-                                )
-                                return cost
-
-                            track.distance = distance
-                    update_tracker(tracker, dets, frame, fix_coasting)
+                        with capture_costs(
+                            tracker, dets, trace_costs, frame, category
+                        ):
+                            update_tracker(tracker, dets, frame, fix_coasting)
+                    else:
+                        update_tracker(tracker, dets, frame, fix_coasting)
                     if config["class_mode"] == "shared_vote":
                         for track in tracker.trackers:
                             if 0 <= track.detidx < len(dets):
@@ -396,8 +464,6 @@ def run_tracking(
                                     track.id, np.zeros(len(CLASS_NAMES))
                                 )
                                 votes[d.class_id] += d.conf
-                    for track, original in originals:
-                        track.distance = original
                     if tracing:
                         for track in tracker.trackers:
                             if 0 <= track.detidx < len(dets):
@@ -405,7 +471,7 @@ def run_tracking(
                                 trace_rows.append(
                                     [
                                         frame,
-                                        category,
+                                        d.class_id,
                                         d.id,
                                         track.id,
                                         track.status.name,
@@ -439,7 +505,9 @@ def run_tracking(
                         raw.append(record)
                         activated.add(track.id)
                     if config["hp"]:
-                        for tidx in tracker.tentative_idx + tracker.confirmed_idx:
+                        for tidx in (
+                            tracker.tentative_idx + tracker.confirmed_idx
+                        ):
                             track = tracker.trackers[tidx]
                             if 0 <= track.detidx < len(dets):
                                 d = dets[track.detidx]
@@ -455,12 +523,16 @@ def run_tracking(
                                 ]
                 update_seconds += time.perf_counter() - clock
                 if frame % 250 == 0 or frame == int(info["num_frames"]):
-                    logging.info("%s frame %d/%d", sequence, frame, info["num_frames"])
+                    logging.info(
+                        "%s frame %d/%d", sequence, frame, info["num_frames"]
+                    )
             raw_table = pd.DataFrame(raw, columns=TRACK_COLUMNS).sort_values(
                 ["frame_id", "track_id"]
             )
-            raw_table.to_csv(output / "raw_tracks" / f"{sequence}.csv", index=False)
-            if trace_rows:
+            raw_table.to_csv(
+                output / "raw_tracks" / f"{sequence}.csv", index=False
+            )
+            if trace_frames is not None or trace_rows or trace_costs:
                 folder = output / "association_trace"
                 folder.mkdir(exist_ok=True)
                 pd.DataFrame(
@@ -485,13 +557,7 @@ def run_tracking(
                 ).to_csv(folder / f"{sequence}_assignments.csv", index=False)
                 pd.DataFrame(
                     trace_costs,
-                    columns=[
-                        "frame_id",
-                        "class_id",
-                        "track_id",
-                        "det_id",
-                        "cost",
-                    ],
+                    columns=COST_COLUMNS,
                 ).to_csv(folder / f"{sequence}_costs.csv", index=False)
             post_started = time.perf_counter()
             if config["hp"]:
@@ -505,10 +571,14 @@ def run_tracking(
                 table = raw_table.copy()
             if config["class_mode"] == "shared_vote":
                 # Offline output: one confidence-weighted class per complete track.
-                labels = {tid: int(np.argmax(v)) for tid, v in class_votes.items()}
+                labels = {
+                    tid: int(np.argmax(v)) for tid, v in class_votes.items()
+                }
                 table["class_id"] = table.track_id.map(labels).astype(int)
                 write_json(
-                    output / "sequence_reports" / f"{sequence}_class_votes.json",
+                    output
+                    / "sequence_reports"
+                    / f"{sequence}_class_votes.json",
                     {str(tid): v.tolist() for tid, v in class_votes.items()},
                 )
             if config["interpolation"]:
@@ -520,10 +590,14 @@ def run_tracking(
                 ["frame_id", "track_id", "x", "y", "w", "h", "confidence"]
             ].copy()
             mot["u1"], mot["u2"], mot["u3"] = -1, -1, -1
-            mot.to_csv(output / "mot" / f"{sequence}.txt", header=False, index=False)
+            mot.to_csv(
+                output / "mot" / f"{sequence}.txt", header=False, index=False
+            )
             preview_started = time.perf_counter()
             if config["preview_frames"]:
-                _preview(dataset, sequence, table, output, config["preview_frames"])
+                _preview(
+                    dataset, sequence, table, output, config["preview_frames"]
+                )
             report = dict(
                 frames_processed=int(info["num_frames"]),
                 adapter_seconds=adapt_seconds,
@@ -536,7 +610,9 @@ def run_tracking(
                 output_rows=len(table),
                 track_fps=int(info["num_frames"]) / max(update_seconds, 1e-12),
             )
-            write_json(output / "sequence_reports" / f"{sequence}.json", report)
+            write_json(
+                output / "sequence_reports" / f"{sequence}.json", report
+            )
             manifest["sequence_reports"][sequence] = report
             manifest["outputs"][sequence] = {
                 f"{folder}/{sequence}.{ext}": sha256_file(
@@ -548,11 +624,18 @@ def run_tracking(
                     ("mot", "txt"),
                 ]
             }
+            if trace_frames is not None or trace_rows or trace_costs:
+                for suffix in ("assignments", "costs"):
+                    relative = f"association_trace/{sequence}_{suffix}.csv"
+                    manifest["outputs"][sequence][relative] = sha256_file(
+                        output / relative
+                    )
             write_json(manifest_path, manifest)
         manifest.update(
             status="complete",
             runtime_seconds=sum(
-                r["total_seconds"] for r in manifest["sequence_reports"].values()
+                r["total_seconds"]
+                for r in manifest["sequence_reports"].values()
             ),
         )
         write_json(manifest_path, manifest)

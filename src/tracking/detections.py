@@ -29,7 +29,9 @@ def normalize_detections(path, sequence, num_frames):
     if missing:
         raise ValueError(f"{sequence}: missing columns {sorted(missing)}")
     values = (
-        source[SOURCE_COLUMNS].apply(pd.to_numeric, errors="coerce").to_numpy(float)
+        source[SOURCE_COLUMNS]
+        .apply(pd.to_numeric, errors="coerce")
+        .to_numpy(float)
     )
 
     def fail(mask, reason):
@@ -121,7 +123,7 @@ def write_mot_detections(path, rows):
 class GroundMapper:
     """Map bbox bottom centers with the unchanged upstream measurement model."""
 
-    def __init__(self, ground_to_image):
+    def __init__(self, ground_to_image, road_points=None):
         self.A = np.asarray(ground_to_image, dtype=float)
         if self.A.shape != (3, 3) or not np.isfinite(self.A).all():
             raise ValueError("A_ground_to_image must be finite 3x3")
@@ -129,6 +131,27 @@ class GroundMapper:
             self.H = np.linalg.inv(self.A)
         except np.linalg.LinAlgError as exc:
             raise ValueError("Singular A_ground_to_image") from exc
+        # Horizon as a unit-normal image line, positive on the road side.
+        # The road side is that of the reviewed marks (or the ground origin).
+        line = self.H[2].copy()
+        norm = np.hypot(line[0], line[1])
+        if road_points is not None and len(road_points):
+            reference = np.r_[np.mean(road_points, axis=0), 1.0]
+        elif abs(self.A[2, 2]) > 1e-12:
+            reference = self.A[:, 2] / self.A[2, 2]  # image of ground origin
+        else:
+            reference = np.zeros(3)
+        side = np.sign(line @ reference)
+        if norm < 1e-12 or side == 0:
+            self.horizon = None  # affine map, or reference on the horizon
+        else:
+            self.horizon = line * side / norm
+
+    def horizon_distance(self, u, v):
+        """Signed pixel distance to the horizon; inf for an affine map."""
+        if self.horizon is None:
+            return np.inf
+        return float(self.horizon @ [u, v, 1.0])
 
     def uv2xy(self, uv, covariance):
         """Propagate image covariance with the inverse-homography Jacobian."""
@@ -136,7 +159,9 @@ class GroundMapper:
         if not np.isfinite(projected).all() or abs(projected[2]) < 1e-12:
             raise ValueError("Ground projection is at infinity")
         position = projected[:2] / projected[2]
-        jacobian = (self.H[:2, :2] - position[:, None] * self.H[2, :2]) / projected[2]
+        jacobian = (
+            self.H[:2, :2] - position[:, None] * self.H[2, :2]
+        ) / projected[2]
         propagated = jacobian @ covariance @ jacobian.T
         if not np.isfinite(propagated).all():
             raise ValueError("Nonfinite mapped covariance")
@@ -149,15 +174,25 @@ class GroundMapper:
             raise ValueError("Image projection is at infinity")
         return point[0] / point[2], point[1] / point[2]
 
-    def mapto(self, bbox, image_size=None, boundary_sigma=0.0):
-        """Keep upstream noise by default; optionally model clipped footpoints."""
+    def mapto(
+        self, bbox, image_size=None, boundary_sigma=0.0, horizon_margin=0.0
+    ):
+        """Keep upstream noise by default; optionally model censored feet.
+
+        horizon_margin > 0: a foot closer than that many pixels to the horizon
+        (or beyond it) is moved to the margin along the horizon normal, and
+        its variance along the normal grows by the squared shift. Track
+        output still uses the detector box; only association geometry changes.
+        """
         x, y, w, h = bbox
         covariance = np.diag(
             [np.clip(0.05 * h, 2, 13) ** 2, np.clip(0.05 * h, 2, 10) ** 2]
         )
         if boundary_sigma:
             if not np.isfinite(boundary_sigma) or boundary_sigma < 0:
-                raise ValueError("boundary_sigma must be finite and nonnegative")
+                raise ValueError(
+                    "boundary_sigma must be finite and nonnegative"
+                )
             if image_size is None:
                 raise ValueError("Boundary noise requires image_size")
             width, height = image_size
@@ -166,4 +201,17 @@ class GroundMapper:
                 covariance[0, 0] = max(covariance[0, 0], boundary_sigma**2)
             if y + h >= height - 2:
                 covariance[1, 1] = max(covariance[1, 1], boundary_sigma**2)
-        return self.uv2xy([x + w / 2, y + h], covariance)
+        foot = np.array([x + w / 2, y + h], dtype=float)
+        if horizon_margin:
+            if not np.isfinite(horizon_margin) or horizon_margin < 0:
+                raise ValueError(
+                    "horizon_margin must be finite and nonnegative"
+                )
+            shortfall = horizon_margin - self.horizon_distance(*foot)
+            if shortfall > 0:
+                normal = self.horizon[:2]
+                foot = foot + shortfall * normal
+                covariance = covariance + shortfall**2 * np.outer(
+                    normal, normal
+                )
+        return self.uv2xy(foot, covariance)

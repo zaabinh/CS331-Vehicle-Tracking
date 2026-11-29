@@ -25,15 +25,19 @@ BASELINE = dict(
     hp=False,
     interpolation=False,
     cmc=False,
+    stabilize=False,
     preview_frames=0,
     boundary_sigma=0.0,
+    horizon_margin_px=0.0,
     class_mode="separate",
 )
 
 
 def environment_versions():
     """Record numerical dependencies so a changed environment invalidates reuse."""
-    versions = dict(python=platform.python_version(), platform=platform.platform())
+    versions = dict(
+        python=platform.python_version(), platform=platform.platform()
+    )
     for package in (
         "numpy",
         "scipy",
@@ -61,7 +65,9 @@ def sha256_file(path):
 
 def fingerprint(value):
     """Hash JSON-compatible settings deterministically."""
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True).encode()
+    ).hexdigest()
 
 
 def image_fingerprint(images):
@@ -99,7 +105,17 @@ def resolve_config(config=None):
     result = {**BASELINE, **config}
     import math
 
-    for key in ("conf", "high_score", "a1", "a2", "wx", "wy", "vmax", "boundary_sigma"):
+    for key in (
+        "conf",
+        "high_score",
+        "a1",
+        "a2",
+        "wx",
+        "wy",
+        "vmax",
+        "boundary_sigma",
+        "horizon_margin_px",
+    ):
         if not math.isfinite(result[key]):
             raise ValueError(f"Nonfinite {key}")
     if not 0.05 <= result["conf"] <= result["high_score"] <= 1:
@@ -110,13 +126,20 @@ def resolve_config(config=None):
         if result[key] <= 0:
             raise ValueError(f"{key} must be positive")
     for key in ("max_age", "preview_frames"):
-        if not isinstance(result[key], int) or result[key] < (key == "max_age"):
+        if not isinstance(result[key], int) or result[key] < (
+            key == "max_age"
+        ):
             raise ValueError(f"Invalid {key}")
-    for key in ("hp", "interpolation", "cmc"):
+    for key in ("hp", "interpolation", "cmc", "stabilize"):
         if not isinstance(result[key], bool):
             raise ValueError(f"{key} must be boolean")
+    if result["stabilize"] and result["cmc"]:
+        # World-fixed ground coordinates already absorb camera motion.
+        raise ValueError("stabilize and cmc both compensate camera motion")
     if result["boundary_sigma"] < 0:
         raise ValueError("boundary_sigma must be nonnegative")
+    if result["horizon_margin_px"] < 0:
+        raise ValueError("horizon_margin_px must be nonnegative")
     if result["class_mode"] not in ("separate", "shared_vote"):
         raise ValueError("class_mode must be separate or shared_vote")
     return result

@@ -183,7 +183,7 @@ Theo `preprocessing.yaml`, bbox GT không bị xoá; khi đánh giá, prediction
 - **Subset** `train_n{500,1000,5000}_seed42`: lấy ngẫu nhiên từ `train.txt`,
   dùng để thử nhanh hoặc khảo sát lượng dữ liệu.
 - `data.yaml` chứa đường dẫn tuyệt đối; sau khi chuyển thư mục cần chạy
-  `scripts/rebase_dataset.py`.
+  `scripts/data/rebase_dataset.py`.
 
 ## 6. Dùng cho Tracking (MOT)
 
@@ -207,7 +207,7 @@ Theo `preprocessing.yaml`, bbox GT không bị xoá; khi đánh giá, prediction
 - **Bàn giao Detection → Tracking**: định dạng prediction (ma trận `(N,6)`
   `[x1,y1,x2,y2,conf,class_id]` theo pixel ảnh gốc, `frame_id` từ 1, không bỏ
   frame rỗng) và adapter cho từng tracker, gồm cả tham số camera của UCMCTrack,
-  xem [DETECTION_TRACKING_ADAPTER_GUIDE_EN.md](DETECTION_TRACKING_ADAPTER_GUIDE_EN.md).
+  xem [DETECTION_TRACKING_ADAPTER_GUIDE_EN.md](%5BAGENT%5DDETECTION_TRACKING_ADAPTER_GUIDE_EN.md).
   Detector chỉ chạy một lần; ba tracker dùng chung một file detection.
 
 ## 7. Giao thức đánh giá

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UA-DETRAC pipeline file maps</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #0f172a; background: #f8fafc; font: 15px "Segoe UI", Arial, sans-serif; }
+    header { padding: 18px 24px; background: white; border-bottom: 1px solid #cbd5e1; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 8px 0; }
+    nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button, input, .tab { font: inherit; }
+    button, .tab { padding: 7px 13px; border: 1px solid #94a3b8; border-radius: 6px; background: white; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .tab-choice { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #data-choice:checked ~ header #data-tab,
+    #tracking-choice:checked ~ header #tracking-tab { background: #dbeafe; border-color: #3b82f6; }
+    #data-choice:focus-visible ~ header #data-tab,
+    #tracking-choice:focus-visible ~ header #tracking-tab,
+    button:focus-visible, input:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+    #search { width: min(340px, 100%); padding: 8px 11px; border: 1px solid #94a3b8; border-radius: 6px; }
+    #zoom-level { min-width: 48px; font-variant-numeric: tabular-nums; }
+    #status { padding: 8px 11px; border-radius: 6px; background: #fff7ed; color: #9a3412; font-size: 13px; }
+    #status.ready { background: #ecfdf5; color: #166534; }
+    #status.error { background: #fef2f2; color: #991b1b; }
+    .note { color: #475569; font-size: 13px; }
+    main { display: flex; min-height: 400px; }
+    section { display: none; min-width: 0; flex: 1; }
+    #data-choice:checked ~ main #data,
+    #tracking-choice:checked ~ main #tracking { display: block; }
+    .canvas { overflow: auto; height: 65vh; min-height: 380px; cursor: grab; border: 1px solid #e2e8f0; overscroll-behavior: contain; }
+    .canvas.dragging { cursor: grabbing; user-select: none; }
+    .canvas svg { display: block; max-width: none; width: 100%; height: auto; }
+    .node.selected rect { stroke: #2563eb; stroke-width: 4px; }
+    .node.selected text { font-weight: 700; }
+    aside { width: 360px; max-height: 75vh; overflow: auto; padding: 16px; border-left: 1px solid #cbd5e1; background: white; }
+    aside h2 { margin: 0 0 12px; font-size: 17px; }
+    aside h3 { margin: 16px 0 8px; font-size: 14px; }
+    #file-description { font-size: 14px; line-height: 1.6; }
+    #definitions { padding-left: 18px; font-size: 12px; overflow-wrap: anywhere; }
+    #definitions li { margin: 9px 0; line-height: 1.5; }
+    #definitions code { color: #1d4ed8; }
+    details summary { cursor: pointer; font-size: 13px; margin-top: 14px; }
+    #detail { font: 13px Consolas, monospace; overflow-wrap: anywhere; }
+    #relations { padding-left: 19px; font-size: 12px; overflow-wrap: anywhere; }
+    #relations li { margin: 7px 0; }
+    #relations button { text-align: left; font: inherit; padding: 3px 5px; }
+    @media (max-width: 900px) {
+      header { padding: 14px; }
+      main { flex-direction: column; }
+      aside { width: 100%; max-height: none; border-left: 0; }
+      .canvas { height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <input class="tab-choice" type="radio" name="pipeline" id="data-choice" checked>
+  <input class="tab-choice" type="radio" name="pipeline" id="tracking-choice">
+  <header>
+    <h1>Data pipeline &amp; Tracking pipeline</h1>
+    <p>Mỗi ô có tóm tắt chức năng; bấm file để xem mô tả, hàm/lớp và imports. Kéo để di chuyển, lăn chuột để zoom.</p>
+    <nav aria-label="Điều khiển bản đồ">
+      <label class="tab" id="data-tab" for="data-choice">Data</label>
+      <label class="tab" id="tracking-tab" for="tracking-choice">Tracking</label>
+      <input id="search" type="search" aria-label="Tìm file" placeholder="Tìm tên file, chức năng hoặc hàm..." disabled>
+      <button id="out" type="button" aria-label="Thu nhỏ" disabled>−</button>
+      <output id="zoom-level" aria-live="polite">—</output>
+      <button id="in" type="button" aria-label="Phóng to" disabled>+</button>
+      <button id="fit" type="button" disabled>Vừa màn hình</button>
+      <button id="reset" type="button" disabled>Đặt lại</button>
+    </nav>
+    <p id="status" role="status">Tương tác chưa khởi tạo. Nếu thông báo này không đổi, JavaScript chưa chạy: tải file HTML về máy, mở trực tiếp bằng Chrome/Edge và kiểm tra quyền JavaScript của trình duyệt.</p>
+    <noscript><p>JavaScript đang bị tắt hoặc bị phần xem trước chặn. Hai tab vẫn hoạt động; chọn file, kéo và zoom cần mở HTML với JavaScript được phép chạy.</p></noscript>
+    <p class="note"><a href="../DATA_PIPELINE_DIAGRAM.md">Luồng data chi tiết</a> · <a href="../ucmc/TRACKING_PIPELINE_DIAGRAM.md">Luồng tracking chi tiết</a> · Xanh dương: script · Xanh lá: module · Xám: package. Mũi tên: caller → imported module. Không cần Internet.</p>
+  </header>
+  <main>
+    <section id="data" aria-label="Data file map"><div class="canvas" aria-label="Vùng bản đồ Data">DATA_SVG</div></section>
+    <section id="tracking" aria-label="Tracking file map"><div class="canvas" aria-label="Vùng bản đồ Tracking">TRACKING_SVG</div></section>
+    <aside aria-label="Chi tiết file">
+      <h2>File được chọn</h2>
+      <div id="detail" aria-live="polite">Chọn file để xem quan hệ.</div>
+      <div id="file-function" hidden>
+        <h3>Chức năng</h3>
+        <p id="file-description"></p>
+        <details>
+          <summary>Hàm / lớp trong source <span id="definition-count"></span></summary>
+          <ul id="definitions"></ul>
+        </details>
+        <h3>Quan hệ import</h3>
+      </div>
+      <ul id="relations"></ul>
+    </aside>
+  </main>
+  <script id="file-metadata" type="application/json">FILE_METADATA_JSON</script>
+  <script>
+    (function () {
+      'use strict';
+      var status = document.getElementById('status');
+      function showError(error) {
+        status.className = 'error';
+        status.textContent = 'Lỗi tương tác: ' + error.message + '. Hãy mở trực tiếp pipeline_explorer.html bằng Chrome/Edge.';
+      }
+      window.addEventListener('error', function (event) {
+        showError(event.error || new Error(event.message));
+      });
+      try {
+        var current = 'data';
+        var scale = 1;
+        var drag = null;
+        var search = document.getElementById('search');
+        var detail = document.getElementById('detail');
+        var relations = document.getElementById('relations');
+        var metadata = JSON.parse(document.getElementById('file-metadata').textContent);
+        var fileFunction = document.getElementById('file-function');
+        var description = document.getElementById('file-description');
+        var definitions = document.getElementById('definitions');
+        function canvas() { return document.querySelector('#' + current + ' .canvas'); }
+        function svg() { return canvas().querySelector('svg'); }
+        function nodes() { return Array.from(svg().querySelectorAll('.node')); }
+        function edges() { return Array.from(svg().querySelectorAll('.edge')); }
+        function clearSelection() {
+          nodes().forEach(function (node) { node.classList.remove('selected'); });
+          detail.textContent = 'Chọn file để xem quan hệ.';
+          relations.replaceChildren();
+          fileFunction.hidden = true;
+          description.textContent = '';
+          definitions.replaceChildren();
+        }
+        function highlight(ids) {
+          var neighbors = new Set(ids);
+          edges().forEach(function (edge) {
+            var on = ids.has(edge.dataset.from) || ids.has(edge.dataset.to);
+            edge.style.opacity = ids.size ? (on ? '1' : '0.04') : '0.28';
+            edge.style.strokeWidth = on ? '2.5' : '1';
+            edge.style.stroke = on ? '#2563eb' : '#94a3b8';
+            if (on) { neighbors.add(edge.dataset.from); neighbors.add(edge.dataset.to); }
+          });
+          nodes().forEach(function (node) {
+            node.style.opacity = !ids.size || neighbors.has(node.id) ? '1' : '0.18';
+          });
+        }
+        function addRelation(label, ids) {
+          var heading = document.createElement('li');
+          heading.textContent = label + ' (' + ids.size + ')';
+          relations.appendChild(heading);
+          nodes().filter(function (node) { return ids.has(node.id); }).forEach(function (node) {
+            var item = document.createElement('li');
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = node.dataset.path;
+            button.addEventListener('click', function () { select(node); });
+            item.appendChild(button);
+            relations.appendChild(item);
+          });
+        }
+        function select(node) {
+          clearSelection();
+          node.classList.add('selected');
+          highlight(new Set([node.id]));
+          detail.textContent = node.dataset.path;
+          var info = metadata[node.dataset.path];
+          fileFunction.hidden = false;
+          description.textContent = info.description;
+          document.getElementById('definition-count').textContent = '(' + info.definitions.length + ')';
+          info.definitions.forEach(function (definition) {
+            var item = document.createElement('li');
+            var name = document.createElement('code');
+            name.textContent = (definition.kind === 'class' ? 'class ' : '') + definition.name + (definition.kind === 'class' ? '' : '()');
+            item.appendChild(name);
+            item.appendChild(document.createTextNode(' — dòng ' + definition.line));
+            if (definition.doc) {
+              var note = document.createElement('div');
+              note.textContent = definition.doc;
+              item.appendChild(note);
+            }
+            definitions.appendChild(item);
+          });
+          if (!info.definitions.length) {
+            var empty = document.createElement('li');
+            empty.textContent = 'Không có định nghĩa hàm/lớp trong file này.';
+            definitions.appendChild(empty);
+          }
+          var dependencies = new Set();
+          var callers = new Set();
+          edges().forEach(function (edge) {
+            if (edge.dataset.from === node.id) { dependencies.add(edge.dataset.to); }
+            if (edge.dataset.to === node.id) { callers.add(edge.dataset.from); }
+          });
+          addRelation('File này import', dependencies);
+          addRelation('Được import bởi', callers);
+        }
+        function zoom(next, clientX, clientY) {
+          var container = canvas();
+          var drawing = svg();
+          var bounds = container.getBoundingClientRect();
+          var x = clientX === undefined ? container.clientWidth / 2 : clientX - bounds.left;
+          var y = clientY === undefined ? container.clientHeight / 2 : clientY - bounds.top;
+          next = Math.max(0.2, Math.min(3, next));
+          var ratio = next / scale;
+          var left = (container.scrollLeft + x) * ratio - x;
+          var top = (container.scrollTop + y) * ratio - y;
+          scale = next;
+          drawing.style.width = drawing.viewBox.baseVal.width * scale + 'px';
+          drawing.style.height = drawing.viewBox.baseVal.height * scale + 'px';
+          container.scrollLeft = left;
+          container.scrollTop = top;
+          document.getElementById('zoom-level').textContent = Math.round(scale * 100) + '%';
+        }
+        function fit() {
+          var container = canvas();
+          zoom(Math.min((container.clientWidth - 16) / svg().viewBox.baseVal.width, (container.clientHeight - 16) / svg().viewBox.baseVal.height));
+          container.scrollLeft = 0;
+          container.scrollTop = 0;
+        }
+        function reset() {
+          search.value = '';
+          clearSelection();
+          highlight(new Set());
+          fit();
+        }
+        ['data', 'tracking'].forEach(function (name) {
+          document.getElementById(name + '-choice').addEventListener('change', function () {
+            current = name;
+            reset();
+          });
+        });
+        document.querySelectorAll('.canvas').forEach(function (container) {
+          container.addEventListener('wheel', function (event) {
+            event.preventDefault();
+            zoom(scale * Math.exp(-Math.max(-200, Math.min(200, event.deltaY)) * 0.002), event.clientX, event.clientY);
+          }, {passive: false});
+          container.addEventListener('pointerdown', function (event) {
+            if (event.button !== 0 || event.pointerType === 'touch') { return; }
+            drag = {x: event.clientX, y: event.clientY, left: container.scrollLeft, top: container.scrollTop, moved: false, node: event.target.closest('.node')};
+            container.setPointerCapture(event.pointerId);
+          });
+          container.addEventListener('pointermove', function (event) {
+            if (!drag) { return; }
+            var dx = event.clientX - drag.x;
+            var dy = event.clientY - drag.y;
+            if (Math.abs(dx) + Math.abs(dy) > 5) { drag.moved = true; }
+            if (drag.moved) {
+              container.classList.add('dragging');
+              container.scrollLeft = drag.left - dx;
+              container.scrollTop = drag.top - dy;
+            }
+          });
+          container.addEventListener('pointerup', function (event) {
+            if (drag && !drag.moved && drag.node) { select(drag.node); }
+            drag = null;
+            container.classList.remove('dragging');
+            if (container.hasPointerCapture(event.pointerId)) { container.releasePointerCapture(event.pointerId); }
+          });
+          container.addEventListener('pointercancel', function () {
+            drag = null;
+            container.classList.remove('dragging');
+          });
+          container.addEventListener('click', function (event) {
+            var node = event.target.closest('.node');
+            if (node && !drag) { select(node); }
+          });
+          container.addEventListener('keydown', function (event) {
+            var node = event.target.closest('.node');
+            if (node && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              select(node);
+            }
+          });
+        });
+        search.addEventListener('input', function () {
+          clearSelection();
+          var query = search.value.trim().toLowerCase();
+          var matches = nodes().filter(function (node) {
+            var text = query.endsWith('.py') ? node.dataset.path : node.dataset.search;
+            return query && text.toLowerCase().includes(query);
+          });
+          highlight(new Set(matches.map(function (node) { return node.id; })));
+          if (query) { detail.textContent = matches.length + ' file khớp với “' + search.value + '”.'; }
+        });
+        document.getElementById('in').addEventListener('click', function () { zoom(scale * 1.25); });
+        document.getElementById('out').addEventListener('click', function () { zoom(scale / 1.25); });
+        document.getElementById('fit').addEventListener('click', fit);
+        document.getElementById('reset').addEventListener('click', reset);
+        reset();
+        document.querySelectorAll('button:disabled, input:disabled').forEach(function (control) { control.disabled = false; });
+        status.className = 'ready';
+        status.textContent = 'Tương tác đã sẵn sàng. Bấm file để xem imports, kéo để di chuyển, lăn chuột hoặc dùng +/− để zoom.';
+        document.documentElement.dataset.interactive = 'ready';
+      } catch (error) {
+        showError(error);
+      }
+    }());
+  </script>
+</body>
+</html>

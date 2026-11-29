@@ -9,7 +9,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from scripts.compare_tracking_cmc import rank, upstream_config
+from scripts.tracking.compare_tracking_cmc import rank, upstream_config
 from src.tracking.common import CLASS_NAMES, resolve_config
 from src.tracking.detections import SOURCE_COLUMNS
 from src.tracking.gmc import IDENTITY

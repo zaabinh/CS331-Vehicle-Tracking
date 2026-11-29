@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from scripts.export_tracking_bundle import camera_review_note, export_bundle
+from scripts.tracking.export_tracking_bundle import camera_review_note, export_bundle
 from src.tracking.common import sha256_file
 from src.tracking.evaluation import GT_COLUMNS, PRED_COLUMNS, evaluate_run
 

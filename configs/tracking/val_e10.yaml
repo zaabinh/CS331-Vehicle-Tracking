@@ -1,0 +1,20 @@
+# Starting point for a NEW E10 validation experiment, not a train-tuned winner.
+# Derived from the earlier E17 reviewed-H setup; E10 scores must be measured.
+# Requires --fix-coasting when used with the run command.
+conf: 0.10
+high_score: 0.60
+a1: 40.0
+a2: 40.0
+wx: 10.0
+wy: 10.0
+vmax: 15.0
+max_age: 30
+fps: 25
+hp: true
+interpolation: false
+cmc: true
+stabilize: false
+preview_frames: 0
+boundary_sigma: 10.0
+horizon_margin_px: 0.0
+class_mode: shared_vote

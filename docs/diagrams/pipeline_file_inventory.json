@@ -1,0 +1,1960 @@
+{
+  "scope": [
+    "src/data",
+    "src/tracking",
+    "src/analysis",
+    "scripts/data",
+    "scripts/tracking"
+  ],
+  "files": [
+    "scripts/data/archive_raw.py",
+    "scripts/data/create_subset.py",
+    "scripts/data/data_pipeline.py",
+    "scripts/data/package_dataset.py",
+    "scripts/data/prepare_dataset.py",
+    "scripts/data/rebase_dataset.py",
+    "scripts/tracking/analyze_tracking_test.py",
+    "scripts/tracking/audit_tracking_detections.py",
+    "scripts/tracking/audit_tracking_errors.py",
+    "scripts/tracking/compare_tracking_cmc.py",
+    "scripts/tracking/export_tracking_bundle.py",
+    "scripts/tracking/finalize_reviewed_tracking.py",
+    "scripts/tracking/inspect_tracking_geometry.py",
+    "scripts/tracking/package_tracking_delivery.py",
+    "scripts/tracking/prepare_test_cameras.py",
+    "scripts/tracking/prepare_tracking_cmc_cache.py",
+    "scripts/tracking/propose_camera_homographies.py",
+    "scripts/tracking/propose_physical_homographies.py",
+    "scripts/tracking/refine_tracking.py",
+    "scripts/tracking/revalidate_tracking.py",
+    "scripts/tracking/run_tracking_test.py",
+    "scripts/tracking/setup_ucmc.py",
+    "scripts/tracking/tracking_pipeline.py",
+    "scripts/tracking/verify_tracking_bundle.py",
+    "scripts/tracking/warm_tracking_cache.py",
+    "src/analysis/__init__.py",
+    "src/analysis/detection_audit.py",
+    "src/analysis/tracking_cases.py",
+    "src/data/__init__.py",
+    "src/data/canonical.py",
+    "src/data/export_mot.py",
+    "src/data/export_yolo.py",
+    "src/data/ignore_regions.py",
+    "src/data/parse_detrac.py",
+    "src/data/split.py",
+    "src/data/statistics.py",
+    "src/data/utils.py",
+    "src/data/validate.py",
+    "src/tracking/__init__.py",
+    "src/tracking/calibration.py",
+    "src/tracking/common.py",
+    "src/tracking/detections.py",
+    "src/tracking/evaluation.py",
+    "src/tracking/geometry.py",
+    "src/tracking/gmc.py",
+    "src/tracking/lifecycle.py",
+    "src/tracking/physical.py",
+    "src/tracking/review.py",
+    "src/tracking/runner.py",
+    "src/tracking/stabilize.py",
+    "src/tracking/subsets.py",
+    "src/tracking/trace.py",
+    "src/tracking/tuning.py"
+  ],
+  "imports": [
+    {
+      "caller": "scripts/data/archive_raw.py",
+      "dependency": "src/data/parse_detrac.py"
+    },
+    {
+      "caller": "scripts/data/archive_raw.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "scripts/data/create_subset.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "scripts/data/data_pipeline.py",
+      "dependency": "scripts/data/prepare_dataset.py"
+    },
+    {
+      "caller": "scripts/data/data_pipeline.py",
+      "dependency": "src/data/parse_detrac.py"
+    },
+    {
+      "caller": "scripts/data/data_pipeline.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "scripts/data/package_dataset.py",
+      "dependency": "src/data/split.py"
+    },
+    {
+      "caller": "scripts/data/package_dataset.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "scripts/data/package_dataset.py",
+      "dependency": "src/data/validate.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/canonical.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/export_mot.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/export_yolo.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/parse_detrac.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/split.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/statistics.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "scripts/data/prepare_dataset.py",
+      "dependency": "src/data/validate.py"
+    },
+    {
+      "caller": "scripts/tracking/analyze_tracking_test.py",
+      "dependency": "src/analysis/tracking_cases.py"
+    },
+    {
+      "caller": "scripts/tracking/analyze_tracking_test.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/analyze_tracking_test.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/audit_tracking_detections.py",
+      "dependency": "src/analysis/detection_audit.py"
+    },
+    {
+      "caller": "scripts/tracking/audit_tracking_detections.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/audit_tracking_errors.py",
+      "dependency": "src/analysis/tracking_cases.py"
+    },
+    {
+      "caller": "scripts/tracking/audit_tracking_errors.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/compare_tracking_cmc.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/compare_tracking_cmc.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/compare_tracking_cmc.py",
+      "dependency": "src/tracking/runner.py"
+    },
+    {
+      "caller": "scripts/tracking/compare_tracking_cmc.py",
+      "dependency": "src/tracking/subsets.py"
+    },
+    {
+      "caller": "scripts/tracking/export_tracking_bundle.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/export_tracking_bundle.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
+      "dependency": "scripts/tracking/compare_tracking_cmc.py"
+    },
+    {
+      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
+      "dependency": "src/tracking/runner.py"
+    },
+    {
+      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
+      "dependency": "src/tracking/subsets.py"
+    },
+    {
+      "caller": "scripts/tracking/inspect_tracking_geometry.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "scripts/tracking/inspect_tracking_geometry.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/inspect_tracking_geometry.py",
+      "dependency": "src/tracking/detections.py"
+    },
+    {
+      "caller": "scripts/tracking/inspect_tracking_geometry.py",
+      "dependency": "src/tracking/geometry.py"
+    },
+    {
+      "caller": "scripts/tracking/package_tracking_delivery.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/prepare_test_cameras.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "scripts/tracking/prepare_test_cameras.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/prepare_tracking_cmc_cache.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/prepare_tracking_cmc_cache.py",
+      "dependency": "src/tracking/detections.py"
+    },
+    {
+      "caller": "scripts/tracking/prepare_tracking_cmc_cache.py",
+      "dependency": "src/tracking/gmc.py"
+    },
+    {
+      "caller": "scripts/tracking/propose_camera_homographies.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "scripts/tracking/propose_camera_homographies.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/propose_physical_homographies.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "scripts/tracking/propose_physical_homographies.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/propose_physical_homographies.py",
+      "dependency": "src/tracking/physical.py"
+    },
+    {
+      "caller": "scripts/tracking/refine_tracking.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/refine_tracking.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/refine_tracking.py",
+      "dependency": "src/tracking/runner.py"
+    },
+    {
+      "caller": "scripts/tracking/revalidate_tracking.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/revalidate_tracking.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/revalidate_tracking.py",
+      "dependency": "src/tracking/runner.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking_test.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking_test.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking_test.py",
+      "dependency": "src/tracking/runner.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking_test.py",
+      "dependency": "src/tracking/subsets.py"
+    },
+    {
+      "caller": "scripts/tracking/tracking_pipeline.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "scripts/tracking/tracking_pipeline.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/tracking_pipeline.py",
+      "dependency": "src/tracking/detections.py"
+    },
+    {
+      "caller": "scripts/tracking/tracking_pipeline.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/tracking_pipeline.py",
+      "dependency": "src/tracking/runner.py"
+    },
+    {
+      "caller": "scripts/tracking/tracking_pipeline.py",
+      "dependency": "src/tracking/tuning.py"
+    },
+    {
+      "caller": "scripts/tracking/verify_tracking_bundle.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/verify_tracking_bundle.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "scripts/tracking/warm_tracking_cache.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "scripts/tracking/warm_tracking_cache.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "scripts/tracking/warm_tracking_cache.py",
+      "dependency": "src/tracking/detections.py"
+    },
+    {
+      "caller": "scripts/tracking/warm_tracking_cache.py",
+      "dependency": "src/tracking/gmc.py"
+    },
+    {
+      "caller": "scripts/tracking/warm_tracking_cache.py",
+      "dependency": "src/tracking/stabilize.py"
+    },
+    {
+      "caller": "src/analysis/detection_audit.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "src/analysis/tracking_cases.py",
+      "dependency": "src/data/ignore_regions.py"
+    },
+    {
+      "caller": "src/analysis/tracking_cases.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/analysis/tracking_cases.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "src/data/export_mot.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "src/data/export_yolo.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "src/data/validate.py",
+      "dependency": "src/data/split.py"
+    },
+    {
+      "caller": "src/data/validate.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "src/tracking/calibration.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/detections.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/evaluation.py",
+      "dependency": "src/data/ignore_regions.py"
+    },
+    {
+      "caller": "src/tracking/evaluation.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/geometry.py",
+      "dependency": "src/tracking/detections.py"
+    },
+    {
+      "caller": "src/tracking/gmc.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/review.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "src/tracking/review.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/runner.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "src/tracking/runner.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/runner.py",
+      "dependency": "src/tracking/detections.py"
+    },
+    {
+      "caller": "src/tracking/runner.py",
+      "dependency": "src/tracking/gmc.py"
+    },
+    {
+      "caller": "src/tracking/runner.py",
+      "dependency": "src/tracking/lifecycle.py"
+    },
+    {
+      "caller": "src/tracking/runner.py",
+      "dependency": "src/tracking/stabilize.py"
+    },
+    {
+      "caller": "src/tracking/runner.py",
+      "dependency": "src/tracking/trace.py"
+    },
+    {
+      "caller": "src/tracking/stabilize.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "src/tracking/stabilize.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/stabilize.py",
+      "dependency": "src/tracking/detections.py"
+    },
+    {
+      "caller": "src/tracking/stabilize.py",
+      "dependency": "src/tracking/gmc.py"
+    },
+    {
+      "caller": "src/tracking/subsets.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/subsets.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "src/tracking/tuning.py",
+      "dependency": "src/tracking/calibration.py"
+    },
+    {
+      "caller": "src/tracking/tuning.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/tuning.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
+      "caller": "src/tracking/tuning.py",
+      "dependency": "src/tracking/runner.py"
+    }
+  ],
+  "data_files": 16,
+  "tracking_files": 38,
+  "file_details": {
+    "scripts/data/archive_raw.py": {
+      "summary": "Backup raw v\u00e0 x\u00e1c minh checksum",
+      "description": "Ch\u1ec9 \u0111\u00f3ng g\u00f3i raw sau khi inventory h\u1ee3p l\u1ec7. T\u1ea1o TAR, sao ch\u00e9p t\u1edbi th\u01b0 m\u1ee5c backup, \u0111\u1ecdc l\u1ea1i \u0111\u1ec3 ki\u1ec3m tra SHA256 r\u1ed3i ghi manifest VERIFIED; kh\u00f4ng x\u00f3a raw.",
+      "definitions": [
+        {
+          "name": "archive_raw",
+          "kind": "function",
+          "line": 14,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/data/create_subset.py": {
+      "summary": "T\u1ea1o train subset t\u00e1i l\u1eadp b\u1eb1ng seed",
+      "description": "Ch\u1ecdn s\u1ed1 \u1ea3nh train gi\u1edbi h\u1ea1n b\u1eb1ng hash theo seed v\u00e0 l\u1ea5y lu\u00e2n phi\u00ean c\u00e1c sequence. Sinh train list, YAML v\u00e0 manifest ri\u00eang, gi\u1eef nguy\u00ean val/test.",
+      "definitions": [
+        {
+          "name": "create_subset",
+          "kind": "function",
+          "line": 13,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/data/data_pipeline.py": {
+      "summary": "CLI ki\u1ec3m k\u00ea v\u00e0 chu\u1ea9n b\u1ecb dataset",
+      "description": "Nh\u1eadn l\u1ec7nh inspect ho\u1eb7c prepare; \u0111i\u1ec1u ph\u1ed1i ki\u1ec3m k\u00ea raw ho\u1eb7c g\u1ecdi prepare_dataset \u0111\u1ec3 t\u1ea1o dataset. \u0110\u00e2y l\u00e0 entry point chung cho data.",
+      "definitions": [
+        {
+          "name": "build_parser",
+          "kind": "function",
+          "line": 17,
+          "doc": "Build the data-only command line interface."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 42,
+          "doc": "Run one data workflow command."
+        }
+      ]
+    },
+    "scripts/data/package_dataset.py": {
+      "summary": "\u0110\u00f3ng g\u00f3i c\u00e1c artifact dataset \u0111\u00e3 duy\u1ec7t",
+      "description": "Ki\u1ec3m tra validation v\u00e0 visual inspection, t\u00f9y ch\u1ecdn revalidate. T\u1ea1o TAR detection, tracking GT v\u00e0 metadata c\u00f9ng manifest/checksum; d\u00f9ng file partial \u0111\u1ec3 tr\u00e1nh nh\u1ea7m output ch\u01b0a ho\u00e0n t\u1ea5t.",
+      "definitions": [
+        {
+          "name": "HashingWriter",
+          "kind": "class",
+          "line": 31,
+          "doc": "Hash exactly the bytes successfully written to the destination file."
+        },
+        {
+          "name": "HashingWriter.__init__",
+          "kind": "function",
+          "line": 34,
+          "doc": ""
+        },
+        {
+          "name": "HashingWriter.write",
+          "kind": "function",
+          "line": 38,
+          "doc": ""
+        },
+        {
+          "name": "HashingWriter.flush",
+          "kind": "function",
+          "line": 46,
+          "doc": ""
+        },
+        {
+          "name": "HashingWriter.tell",
+          "kind": "function",
+          "line": 49,
+          "doc": ""
+        },
+        {
+          "name": "HashingWriter.hexdigest",
+          "kind": "function",
+          "line": 52,
+          "doc": ""
+        },
+        {
+          "name": "_contents",
+          "kind": "function",
+          "line": 56,
+          "doc": "Return TAR members (including directories) and total regular-file bytes."
+        },
+        {
+          "name": "_archive_contents",
+          "kind": "function",
+          "line": 89,
+          "doc": ""
+        },
+        {
+          "name": "_write_archive",
+          "kind": "function",
+          "line": 109,
+          "doc": "Write a TAR and return its complete SHA256 without reading it again."
+        },
+        {
+          "name": "_full_revalidation",
+          "kind": "function",
+          "line": 135,
+          "doc": ""
+        },
+        {
+          "name": "package",
+          "kind": "function",
+          "line": 160,
+          "doc": ""
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 226,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/data/prepare_dataset.py": {
+      "summary": "D\u1ef1ng canonical, YOLO, MOT v\u00e0 metadata",
+      "description": "\u0110\u1ecdc fixed splits/config, ki\u1ec3m k\u00ea raw, parse XML, d\u1ef1ng canonical, xu\u1ea5t nh\u00e3n/\u1ea3nh YOLO v\u00e0 MOT, th\u1ed1ng k\u00ea v\u00e0 validate. H\u1ed7 tr\u1ee3 smoke v\u00e0 labels-only \u0111\u1ec3 t\u00e1i t\u1ea1o nh\u00e3n nh\u01b0ng gi\u1eef \u1ea3nh \u0111\u00e3 export.",
+      "definitions": [
+        {
+          "name": "exported_sources",
+          "kind": "function",
+          "line": 28,
+          "doc": "XML t\u1eeb raw v\u00e0 \u1ea3nh tracking/*/img1 \u0111\u00e3 export (\u0111\u1ee7 timeline) cho --labels-only."
+        },
+        {
+          "name": "prepare",
+          "kind": "function",
+          "line": 43,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/data/rebase_dataset.py": {
+      "summary": "C\u1eadp nh\u1eadt path sau khi chuy\u1ec3n dataset",
+      "description": "\u0110i\u1ec1u ch\u1ec9nh \u0111\u01b0\u1eddng d\u1eabn g\u1ed1c trong data.yaml c\u1ee7a detection sau khi gi\u1ea3i n\u00e9n ho\u1eb7c chuy\u1ec3n dataset sang local/Colab kh\u00e1c.",
+      "definitions": [
+        {
+          "name": "rebase",
+          "kind": "function",
+          "line": 7,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/analyze_tracking_test.py": {
+      "summary": "T\u1ed5ng h\u1ee3p v\u00e0 v\u1ebd c\u00e1c error cases tr\u00ean test",
+      "description": "X\u1ebfp h\u1ea1ng c\u1eeda s\u1ed5/case, t\u1ed5ng h\u1ee3p border FP, class/size FN, IDS v\u00e0 difficulty statistics. V\u1ebd c\u00e1c frame/figure v\u00e0 b\u1ea3ng d\u00f9ng cho b\u00e1o c\u00e1o l\u1ed7i test.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 24,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/audit_tracking_detections.py": {
+      "summary": "Xu\u1ea5t detector audit theo sequence/split",
+      "description": "N\u1ea1p canonical GT, annotation timeline, ignore regions v\u00e0 detector CSV, g\u1ecdi detection_audit.audit_sequence r\u1ed3i xu\u1ea5t b\u1ea3ng ch\u1ea9n \u0111o\u00e1n detector.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 17,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/audit_tracking_errors.py": {
+      "summary": "\u0110\u1ed1i chi\u1ebfu l\u1ed7i tracking v\u1edbi evaluation",
+      "description": "Ch\u1ea1y tracking_cases.diagnose cho saved tracks, k\u1ebft h\u1ee3p detector audit \u0111\u1ec3 ph\u00e2n t\u00edch FN/FP/IDS v\u00e0 ki\u1ec3m tra c\u00e1c count ph\u00f9 h\u1ee3p evaluator tr\u01b0\u1edbc khi b\u00e1o c\u00e1o.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 19,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/compare_tracking_cmc.py": {
+      "summary": "So V3, CMC v\u00e0 upstream control",
+      "description": "Ch\u1ea1y so s\u00e1nh CMC tr\u00ean val, kh\u00f3a l\u1ef1a ch\u1ecdn tr\u01b0\u1edbc test v\u00e0 \u0111\u1ed1i chi\u1ebfu run/metrics c\u00f3 checksum. T\u1ed5ng h\u1ee3p per-sequence, camera groups v\u00e0 difficulty subsets.",
+      "definitions": [
+        {
+          "name": "read_json",
+          "kind": "function",
+          "line": 30,
+          "doc": "Read an experiment artifact without changing it."
+        },
+        {
+          "name": "upstream_config",
+          "kind": "function",
+          "line": 35,
+          "doc": "Use upstream HP/CMC and tuned parameters, without our algorithm changes."
+        },
+        {
+          "name": "rank",
+          "kind": "function",
+          "line": 40,
+          "doc": "Apply the existing val selection rule, with lower counts/time as ties."
+        },
+        {
+          "name": "verified_result",
+          "kind": "function",
+          "line": 45,
+          "doc": "Reuse metrics only when protocol, predictions and completed outputs agree."
+        },
+        {
+          "name": "compare_sequences",
+          "kind": "function",
+          "line": 70,
+          "doc": "Export paired differences and camera-state groups from saved metric arrays."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 89,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/export_tracking_bundle.py": {
+      "summary": "Xu\u1ea5t g\u00f3i TrackEval chung cho val/test",
+      "description": "Ki\u1ec3m tra complete fixed split runs r\u1ed3i \u0111\u00f3ng g\u00f3i source tracks, evaluation inputs v\u00e0 per-class compact MOT. Gi\u1eef original frame mapping, ignore policy v\u00e0 provenance.",
+      "definitions": [
+        {
+          "name": "compact_frames",
+          "kind": "function",
+          "line": 20,
+          "doc": "Keep only scored frames, including their original gaps in a separate map."
+        },
+        {
+          "name": "copy_csv_subset",
+          "kind": "function",
+          "line": 27,
+          "doc": "Retain numeric text exactly so export cannot perturb IoU threshold ties."
+        },
+        {
+          "name": "camera_review_note",
+          "kind": "function",
+          "line": 40,
+          "doc": "Describe the exported run's actual review state instead of an old count."
+        },
+        {
+          "name": "export_bundle",
+          "kind": "function",
+          "line": 56,
+          "doc": "Keep original outputs and provide explicitly class-separated MOT inputs."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 229,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/finalize_reviewed_tracking.py": {
+      "summary": "Val-select r\u1ed3i test v\u1edbi reviewed snapshot",
+      "description": "Ki\u1ec3m tra \u0111\u1ee7 100 camera reviewed v\u00e0 fixed splits, kh\u00f3a experiment context. So c\u00e1c candidate tr\u00ean val r\u1ed3i ch\u1ea1y test b\u1eb1ng config \u0111\u00e3 ch\u1ecdn; t\u00e1i d\u00f9ng helper t\u1eeb compare_tracking_cmc.",
+      "definitions": [
+        {
+          "name": "candidate_configs",
+          "kind": "function",
+          "line": 35,
+          "doc": "Keep numeric parameters fixed and compare the two v3 CMC states."
+        },
+        {
+          "name": "lock_json",
+          "kind": "function",
+          "line": 44,
+          "doc": "Reject resume when the frozen experiment context has changed."
+        },
+        {
+          "name": "evaluate_trial",
+          "kind": "function",
+          "line": 51,
+          "doc": "Run one entire split, enforcing reviewed cameras and the same protocol."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 87,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/inspect_tracking_geometry.py": {
+      "summary": "CLI ki\u1ec3m tra geometry tr\u00ean detections",
+      "description": "Snapshot registry m\u1ed9t l\u1ea7n, normalize/filter detections theo conf v\u00e0 g\u1ecdi geometry.inspect_geometry. Ghi summary, risky detections, source/code hashes v\u00e0 ph\u00e1t hi\u1ec7n input thay \u0111\u1ed5i; kh\u00f4ng c\u1ea7n \u1ea3nh/GT.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 27,
+          "doc": "Freeze the supplied registry; report warnings without approving cameras."
+        }
+      ]
+    },
+    "scripts/tracking/package_tracking_delivery.py": {
+      "summary": "\u0110\u00f3ng g\u00f3i b\u00e0n giao V3 l\u1ecbch s\u1eed",
+      "description": "Packager theo artifact/path c\u1ee7a delivery V3: y\u00eau c\u1ea7u completion v\u00e0 diagnostics/bundle verification, t\u1ea1o ZIP cho outputs, analysis, calibration v\u00e0 tracked code, ki\u1ec3m tra CRC/SHA256.",
+      "definitions": [
+        {
+          "name": "files",
+          "kind": "function",
+          "line": 16,
+          "doc": ""
+        },
+        {
+          "name": "archive",
+          "kind": "function",
+          "line": 20,
+          "doc": "Use workspace-relative paths and verify every archived member's CRC."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 42,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/prepare_test_cameras.py": {
+      "summary": "T\u1ea1o draft cho camera test c\u00f2n thi\u1ebfu",
+      "description": "\u0110\u1ecdc test_camera_drafts config v\u00e0 t\u1ea1o proposal H cho test sequences ch\u01b0a reviewed. Gi\u1eef camera \u0111\u00e3 reviewed, xu\u1ea5t preview/registry/provenance v\u00e0 \u0111\u1ec3 tr\u1ea1ng th\u00e1i draft c\u1ea7n review.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 21,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/prepare_tracking_cmc_cache.py": {
+      "summary": "Chu\u1ea9n b\u1ecb test CMC cache cho th\u00ed nghi\u1ec7m V3",
+      "description": "Helper l\u1ecbch s\u1eed: ch\u1ec9 t\u00ednh cache cho \u0111\u1ee7 40 test sequences sau khi val selection x\u00e1c nh\u1eadn CMC th\u1eafng. Ghi preparation lock v\u00e0 ch\u1ea1y c\u00e1c sequence song song.",
+      "definitions": [
+        {
+          "name": "prepare_sequence",
+          "kind": "function",
+          "line": 27,
+          "doc": "Use the same cache writer as tracking; isolate OpenCV RNG per process."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 60,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/propose_camera_homographies.py": {
+      "summary": "T\u1ea1o H proposals t\u1eeb camera specification",
+      "description": "\u0110\u1ecdc m\u1ed1c/k\u00edch th\u01b0\u1edbc trong camera proposal config, fit homography, t\u1ea1o registry proposal, preview/contact sheet v\u00e0 trang review. Proposal c\u1ea7n ng\u01b0\u1eddi d\u00f9ng x\u00e1c nh\u1eadn.",
+      "definitions": [
+        {
+          "name": "propose",
+          "kind": "function",
+          "line": 27,
+          "doc": "Keep physical priors and provisional grouping separate from approval."
+        }
+      ]
+    },
+    "scripts/tracking/propose_physical_homographies.py": {
+      "summary": "T\u1ea1o v\u00e0 duy\u1ec7t physical camera proposals",
+      "description": "Command propose d\u00f9ng physical.py \u0111\u1ec3 fit camera t\u1eeb \u0111i\u1ec3m/\u0111\u01b0\u1eddng v\u00e0 detection car, xu\u1ea5t ma tr\u1eadn, comparison, quality summary v\u00e0 input lock. Command approve l\u01b0u c\u00e1c sequence \u0111\u01b0\u1ee3c ng\u01b0\u1eddi d\u00f9ng duy\u1ec7t qua calibration API.",
+      "definitions": [
+        {
+          "name": "_far_ratios",
+          "kind": "function",
+          "line": 42,
+          "doc": ""
+        },
+        {
+          "name": "_fit",
+          "kind": "function",
+          "line": 56,
+          "doc": "Return (pick, table, points, lines, frame, boxes used for selection)."
+        },
+        {
+          "name": "_record",
+          "kind": "function",
+          "line": 102,
+          "doc": ""
+        },
+        {
+          "name": "_overlay",
+          "kind": "function",
+          "line": 191,
+          "doc": ""
+        },
+        {
+          "name": "propose",
+          "kind": "function",
+          "line": 250,
+          "doc": ""
+        },
+        {
+          "name": "approve",
+          "kind": "function",
+          "line": 335,
+          "doc": ""
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 352,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/refine_tracking.py": {
+      "summary": "Ch\u1ea1y th\u00ed nghi\u1ec7m refinement V3 tr\u00ean val",
+      "description": "Harness h\u1eefu h\u1ea1n cho c\u00e1c bi\u1ebfn th\u1ec3 refinement V3; t\u00e1i l\u1eadp control, ch\u1ea1y/evaluate to\u00e0n val, kh\u00f3a input/checksums v\u00e0 l\u01b0u trials/leaderboard/best config.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 39,
+          "doc": ""
+        },
+        {
+          "name": "finalize",
+          "kind": "function",
+          "line": 198,
+          "doc": "Rank completed trials and point to the actual selected run without copying."
+        }
+      ]
+    },
+    "scripts/tracking/revalidate_tracking.py": {
+      "summary": "Ch\u1ea5m l\u1ea1i trials v\u00e0 follow-up V2",
+      "description": "Re-evaluate saved trials v\u1edbi protocol hi\u1ec7n t\u1ea1i, ch\u1ea1y c\u00e1c follow-up/reproduction \u0111\u01b0\u1ee3c \u0111\u1ecbnh ngh\u0129a v\u00e0 t\u1ed5ng h\u1ee3p leaderboard/best config cho workflow V2.",
+      "definitions": [
+        {
+          "name": "score_trial",
+          "kind": "function",
+          "line": 22,
+          "doc": ""
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 65,
+          "doc": ""
+        },
+        {
+          "name": "finalize",
+          "kind": "function",
+          "line": 218,
+          "doc": "Make the best/baseline artifacts directly usable by the analysis notebook."
+        }
+      ]
+    },
+    "scripts/tracking/run_tracking_test.py": {
+      "summary": "Ch\u1ea1y test b\u1eb1ng c\u1ea5u h\u00ecnh ch\u1ecdn tr\u00ean val",
+      "description": "\u0110\u1ecdc c\u1ea5u h\u00ecnh val-selected, kh\u00f3a selection/input/protocol r\u1ed3i ch\u1ea1y tracking v\u00e0 evaluation tr\u00ean test. Xu\u1ea5t completion v\u00e0 th\u1ed1ng k\u00ea c\u00e1c nh\u00f3m difficulty.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 26,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/setup_ucmc.py": {
+      "summary": "Kh\u1edfi t\u1ea1o upstream v\u00e0 compatibility patch",
+      "description": "Kh\u1edfi t\u1ea1o pinned UCMCTrack submodule n\u1ebfu c\u1ea7n v\u00e0 ki\u1ec3m tra/\u00e1p d\u1ee5ng patches/ucmc_compat.patch. Ph\u00e1t hi\u1ec7n patch \u0111\u00e3 \u00e1p d\u1ee5ng \u0111\u1ec3 kh\u00f4ng \u00e1p d\u1ee5ng l\u1eb7p.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 7,
+          "doc": "Leave existing work intact when a patch cannot be applied cleanly."
+        }
+      ]
+    },
+    "scripts/tracking/tracking_pipeline.py": {
+      "summary": "CLI camera, adapter, run, eval v\u00e0 tune",
+      "description": "Entry point c\u00e1c command prepare-camera/status/adapt/run/evaluate/smoke/tune/confirm-val v\u00e0 aliases. Tune tr\u00ean Tune-8, x\u00e1c nh\u1eadn Hold-out-4 sau khi kh\u00f3a c\u1ea5u h\u00ecnh; h\u1ed7 tr\u1ee3 tqdm notebook. Kh\u00f4ng ch\u1ea1y l\u1ea1i YOLO.",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 14,
+          "doc": ""
+        },
+        {
+          "name": "ProgressHandler",
+          "kind": "class",
+          "line": 308,
+          "doc": "Turn the pipeline's progress log lines into tqdm bars."
+        },
+        {
+          "name": "ProgressHandler.__init__",
+          "kind": "function",
+          "line": 317,
+          "doc": ""
+        },
+        {
+          "name": "ProgressHandler.emit",
+          "kind": "function",
+          "line": 326,
+          "doc": ""
+        },
+        {
+          "name": "ProgressHandler.close",
+          "kind": "function",
+          "line": 365,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/verify_tracking_bundle.py": {
+      "summary": "Ki\u1ec3m ch\u1ee9ng bundle v\u00e0 metric agreement",
+      "description": "\u0110\u1ecdc l\u1ea1i bundle/MOT, \u0111\u00e1nh gi\u00e1 b\u1eb1ng c\u00f9ng TrackEval/protocol v\u00e0 so v\u1edbi k\u1ebft qu\u1ea3 tham chi\u1ebfu \u0111\u1ec3 x\u00e1c nh\u1eadn vi\u1ec7c export kh\u00f4ng l\u00e0m thay \u0111\u1ed5i metric.",
+      "definitions": [
+        {
+          "name": "read_mot",
+          "kind": "function",
+          "line": 26,
+          "doc": "Use the float conversion expected by the standard MOT text loader."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 40,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/warm_tracking_cache.py": {
+      "summary": "Prewarm detection v\u00e0 CMC cache song song",
+      "description": "Ch\u1ecdn sequence theo split v\u00e0 t\u00ednh tr\u01b0\u1edbc c\u00e1c cache d\u00f9ng chung v\u1edbi runner theo run root, gi\u1ea3m th\u1eddi gian ch\u1edd \u1edf tracking run. T\u00e1i d\u00f9ng c\u00f9ng adapter v\u00e0 GMC loader.",
+      "definitions": [
+        {
+          "name": "warm",
+          "kind": "function",
+          "line": 60,
+          "doc": ""
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 116,
+          "doc": ""
+        }
+      ]
+    },
+    "src/analysis/__init__.py": {
+      "summary": "Kh\u1edfi t\u1ea1o Python package",
+      "description": "\u0110\u00e1nh d\u1ea5u th\u01b0 m\u1ee5c l\u00e0 Python package; kh\u00f4ng c\u00f3 b\u01b0\u1edbc x\u1eed l\u00fd pipeline ri\u00eang trong file hi\u1ec7n t\u1ea1i.",
+      "definitions": []
+    },
+    "src/analysis/detection_audit.py": {
+      "summary": "Ph\u00e2n t\u00edch detection candidate v\u00e0 l\u1ed7i b\u1ecf s\u00f3t",
+      "description": "Gh\u00e9p candidate v\u1edbi GT \u0111\u1ec3 ph\u00e2n t\u00edch kh\u1ea3 n\u0103ng detector cung c\u1ea5p observation, confidence, class v\u00e0 localization; t\u00e1i d\u00f9ng IoU/ignore policy c\u1ee7a evaluator.",
+      "definitions": [
+        {
+          "name": "assigned_rows",
+          "kind": "function",
+          "line": 12,
+          "doc": "Return GT rows matched one-to-one, maximizing cardinality before IoU."
+        },
+        {
+          "name": "audit_sequence",
+          "kind": "function",
+          "line": 19,
+          "doc": "Retain per-GT evidence; candidate coverage and assignment are distinct."
+        }
+      ]
+    },
+    "src/analysis/tracking_cases.py": {
+      "summary": "Ch\u1ea9n \u0111o\u00e1n v\u00e0 visualize FN, FP, IDS",
+      "description": "\u0110\u1ed1i chi\u1ebfu GT/tracks \u0111\u1ec3 ch\u1ea9n \u0111o\u00e1n l\u1ed7i, ch\u1ea5m c\u1eeda s\u1ed5 th\u1eddi gian v\u00e0 x\u1ebfp best/worst cases. V\u1ebd frame/comparison v\u00e0 xu\u1ea5t clip, d\u00f9ng c\u00f9ng policy IoU/ignore \u0111\u1ec3 \u0111\u1ed1i chi\u1ebfu evaluator.",
+      "definitions": [
+        {
+          "name": "diagnose",
+          "kind": "function",
+          "line": 23,
+          "doc": "Reproduce CLEAR matching at IoU 0.7 and retain frame-level evidence."
+        },
+        {
+          "name": "window_scores",
+          "kind": "function",
+          "line": 178,
+          "doc": "Rank full-length windows by errors/GT; these are not HOTA scores."
+        },
+        {
+          "name": "draw_frame",
+          "kind": "function",
+          "line": 200,
+          "doc": "Draw GT, matched tracks and error evidence on the original image."
+        },
+        {
+          "name": "comparison_frame",
+          "kind": "function",
+          "line": 248,
+          "doc": "Return a baseline/best comparison with shared frame and image scale."
+        },
+        {
+          "name": "export_clip",
+          "kind": "function",
+          "line": 263,
+          "doc": "Save a browser-friendly GIF; sample frames at their original timing."
+        }
+      ]
+    },
+    "src/data/__init__.py": {
+      "summary": "Kh\u1edfi t\u1ea1o Python package",
+      "description": "\u0110\u00e1nh d\u1ea5u th\u01b0 m\u1ee5c l\u00e0 Python package; kh\u00f4ng c\u00f3 b\u01b0\u1edbc x\u1eed l\u00fd pipeline ri\u00eang trong file hi\u1ec7n t\u1ea1i.",
+      "definitions": []
+    },
+    "src/data/canonical.py": {
+      "summary": "G\u1ed9p v\u00e0 chu\u1ea9n h\u00f3a annotation ngu\u1ed3n",
+      "description": "G\u1ed9p c\u00e1c b\u1ea3ng sequence, chuy\u1ec3n t\u00ean lo\u1ea1i xe sang class ID, ki\u1ec3m tra class l\u1ea1, s\u1eafp x\u1ebfp sequence/frame/track v\u00e0 ghi canonical/annotations.csv.",
+      "definitions": [
+        {
+          "name": "build_canonical",
+          "kind": "function",
+          "line": 4,
+          "doc": "Gh\u00e9p annotation, g\u00e1n class ID v\u00e0 l\u01b0u b\u1ea3ng chu\u1ea9n."
+        }
+      ]
+    },
+    "src/data/export_mot.py": {
+      "summary": "Xu\u1ea5t full timeline v\u00e0 MOT ground truth",
+      "description": "Gi\u1eef to\u00e0n b\u1ed9 frame li\u00ean t\u1ee5c cho tracking, copy \u1ea3nh v\u00e0o img1, xu\u1ea5t gt.txt v\u00e0 seqinfo.ini theo sequence. GT gi\u1eef bbox ngu\u1ed3n v\u00e0 class c\u1ee7a UA-DETRAC.",
+      "definitions": [
+        {
+          "name": "export_mot",
+          "kind": "function",
+          "line": 6,
+          "doc": "Xu\u1ea5t GT MOT v\u00e0 to\u00e0n b\u1ed9 frame li\u00ean t\u1ee5c cho tracking."
+        }
+      ]
+    },
+    "src/data/export_yolo.py": {
+      "summary": "Xu\u1ea5t Detection dataset \u0111\u1ecbnh d\u1ea1ng YOLO",
+      "description": "Ch\u1ec9 l\u1ea5y frame \u0111\u01b0\u1ee3c XML khai b\u00e1o v\u00e0 ph\u00f9 h\u1ee3p stride t\u1eebng split. Copy \u1ea3nh, clip/chu\u1ea9n h\u00f3a bbox khi xu\u1ea5t nh\u00e3n YOLO, t\u1ea1o train/val/test lists v\u00e0 data.yaml. Entry XML r\u1ed7ng t\u1ea1o nh\u00e3n r\u1ed7ng.",
+      "definitions": [
+        {
+          "name": "export_yolo",
+          "kind": "function",
+          "line": 7,
+          "doc": "Ch\u00e9p \u1ea3nh \u0111\u00e3 sampling v\u00e0 xu\u1ea5t nh\u00e3n YOLO \u0111\u00e3 chu\u1ea9n h\u00f3a."
+        }
+      ]
+    },
+    "src/data/ignore_regions.py": {
+      "summary": "L\u1ecdc box theo union c\u1ee7a v\u00f9ng ignore",
+      "description": "T\u1ea1o union mask b\u1eb1ng integral image, t\u00ednh t\u1ef7 l\u1ec7 giao tr\u00ean ph\u1ea7n bbox nh\u00ecn th\u1ea5y. \u0110\u01b0\u1ee3c evaluation/analysis d\u00f9ng \u0111\u1ec3 l\u1ecdc GT v\u00e0 prediction theo threshold m\u00e0 kh\u00f4ng \u0111\u1ebfm \u0111\u00f4i v\u00f9ng ch\u1ed3ng l\u1eb7p.",
+      "definitions": [
+        {
+          "name": "filter_ignored_boxes",
+          "kind": "function",
+          "line": 7,
+          "doc": "Remove boxes whose visible area overlaps ignore regions by threshold."
+        }
+      ]
+    },
+    "src/data/parse_detrac.py": {
+      "summary": "Ki\u1ec3m k\u00ea raw v\u00e0 parse annotation XML",
+      "description": "inspect_raw ki\u1ec3m tra XML/\u1ea3nh v\u00e0 timeline; parse_detrac tr\u00edch object, v\u00f9ng ignore, region_overlap v\u00e0 metadata sequence/frame. Ph\u00e2n bi\u1ec7t thi\u1ebfu \u1ea3nh v\u1edbi \u1ea3nh ch\u01b0a c\u00f3 entry XML; gi\u1eef thu\u1ed9c t\u00ednh ngu\u1ed3n.",
+      "definitions": [
+        {
+          "name": "parse_detrac",
+          "kind": "function",
+          "line": 35,
+          "doc": "\u0110\u1ecdc XML th\u00e0nh b\u1ea3ng object, v\u00f9ng ignore v\u00e0 metadata c\u1ee7a sequence."
+        },
+        {
+          "name": "inspect_raw",
+          "kind": "function",
+          "line": 159,
+          "doc": "\u0110\u1ebfm file th\u1eadt v\u00e0 b\u00e1o l\u1ed7i theo sequence tr\u01b0\u1edbc khi export."
+        }
+      ]
+    },
+    "src/data/split.py": {
+      "summary": "\u0110\u1ecdc v\u00e0 ki\u1ec3m tra sequence splits",
+      "description": "\u0110\u1ecdc fixed split lists, ki\u1ec3m tra membership kh\u00f4ng tr\u00f9ng gi\u1eefa train/val/test. C\u00f3 helper t\u1ea1o split nh\u01b0ng pipeline chu\u1ea9n b\u1ecb hi\u1ec7n t\u1ea1i d\u00f9ng c\u00e1c split \u0111\u00e3 ch\u1ed1t.",
+      "definitions": [
+        {
+          "name": "create_splits",
+          "kind": "function",
+          "line": 5,
+          "doc": ""
+        },
+        {
+          "name": "validate_splits",
+          "kind": "function",
+          "line": 21,
+          "doc": ""
+        },
+        {
+          "name": "load_splits",
+          "kind": "function",
+          "line": 27,
+          "doc": ""
+        }
+      ]
+    },
+    "src/data/statistics.py": {
+      "summary": "Th\u1ed1ng k\u00ea class, frame v\u00e0 track",
+      "description": "T\u1ea1o dataset_stats, class_distribution, objects_per_frame v\u00e0 track_lengths. Ph\u00e2n bi\u1ec7t s\u1ed1 frame quan s\u00e1t \u0111\u01b0\u1ee3c, frame span v\u00e0 trajectory_length t\u1eeb XML; t\u1ed5ng h\u1ee3p speed, occlusion v\u00e0 truncation.",
+      "definitions": [
+        {
+          "name": "generate_statistics",
+          "kind": "function",
+          "line": 4,
+          "doc": "T\u1ea1o th\u1ed1ng k\u00ea object, class v\u00e0 track cho t\u1eebng split."
+        }
+      ]
+    },
+    "src/data/utils.py": {
+      "summary": "I/O, SHA256 v\u00e0 chuy\u1ec3n t\u1ecda \u0111\u1ed9 bbox",
+      "description": "C\u00e1c helper \u0111\u1ecdc YAML, ghi JSON/CSV, t\u00ednh checksum, copy \u1ea3nh, clip bbox v\u00e0 chuy\u1ec3n xywh sang nh\u00e3n YOLO chu\u1ea9n h\u00f3a. \u0110\u01b0\u1ee3c t\u00e1i d\u00f9ng trong chu\u1ea9n b\u1ecb v\u00e0 export dataset.",
+      "definitions": [
+        {
+          "name": "read_yaml",
+          "kind": "function",
+          "line": 10,
+          "doc": ""
+        },
+        {
+          "name": "write_json",
+          "kind": "function",
+          "line": 14,
+          "doc": ""
+        },
+        {
+          "name": "sha256",
+          "kind": "function",
+          "line": 20,
+          "doc": ""
+        },
+        {
+          "name": "write_csv",
+          "kind": "function",
+          "line": 28,
+          "doc": ""
+        },
+        {
+          "name": "copy_image",
+          "kind": "function",
+          "line": 37,
+          "doc": ""
+        },
+        {
+          "name": "xywh_to_yolo",
+          "kind": "function",
+          "line": 43,
+          "doc": ""
+        },
+        {
+          "name": "clip_xywh",
+          "kind": "function",
+          "line": 47,
+          "doc": "Clip an XYWH box to the image while keeping canonical coordinates intact."
+        }
+      ]
+    },
+    "src/data/validate.py": {
+      "summary": "Validate canonical, \u1ea3nh v\u00e0 exports",
+      "description": "Ki\u1ec3m tra t\u00ednh nh\u1ea5t qu\u00e1n annotation, class, bbox, \u1ea3nh v\u00e0 timeline, sau \u0111\u00f3 \u0111\u1ed1i chi\u1ebfu nh\u00e3n/\u1ea3nh YOLO v\u00e0 MOT v\u1edbi canonical. Ghi validation report ph\u1ee5c v\u1ee5 nghi\u1ec7m thu v\u00e0 \u0111\u00f3ng g\u00f3i.",
+      "definitions": [
+        {
+          "name": "validate_canonical",
+          "kind": "function",
+          "line": 12,
+          "doc": "Ki\u1ec3m tra \u1ea3nh, bbox, class v\u00e0 track tr\u01b0\u1edbc khi d\u00f9ng dataset."
+        },
+        {
+          "name": "validate_exports",
+          "kind": "function",
+          "line": 66,
+          "doc": "\u0110\u1ed1i chi\u1ebfu file export v\u1edbi canonical v\u00e0 ghi validation report."
+        }
+      ]
+    },
+    "src/tracking/__init__.py": {
+      "summary": "Kh\u1edfi t\u1ea1o Python package",
+      "description": "\u0110\u00e1nh d\u1ea5u th\u01b0 m\u1ee5c l\u00e0 Python package; kh\u00f4ng c\u00f3 b\u01b0\u1edbc x\u1eed l\u00fd pipeline ri\u00eang trong file hi\u1ec7n t\u1ea1i.",
+      "definitions": []
+    },
+    "src/tracking/calibration.py": {
+      "summary": "Fit H/KRT, qu\u1ea3n l\u00fd camera v\u00e0 review",
+      "description": "Fit homography ho\u1eb7c KRT, t\u1ea1o preview/contact sheet, l\u01b0u registry/group/override. Resolve camera theo sequence r\u1ed3i group \u0111\u00e3 x\u00e1c nh\u1eadn, ki\u1ec3m tra ma tr\u1eadn/\u0111\u01a1n v\u1ecb/review hash v\u00e0 xu\u1ea5t KRT TXT.",
+      "definitions": [
+        {
+          "name": "_review_hash",
+          "kind": "function",
+          "line": 18,
+          "doc": "Bind approval to geometry and evidence, independent of resolution source."
+        },
+        {
+          "name": "read_registry",
+          "kind": "function",
+          "line": 29,
+          "doc": "Load a versioned registry without inferring calibration values."
+        },
+        {
+          "name": "_matrix",
+          "kind": "function",
+          "line": 37,
+          "doc": ""
+        },
+        {
+          "name": "project_points",
+          "kind": "function",
+          "line": 49,
+          "doc": ""
+        },
+        {
+          "name": "_rectangle",
+          "kind": "function",
+          "line": 68,
+          "doc": ""
+        },
+        {
+          "name": "fit_homography",
+          "kind": "function",
+          "line": 89,
+          "doc": "Fit a plane from four rectangle marks; scale is an explicit human prior."
+        },
+        {
+          "name": "focal_from_vanishing_lines",
+          "kind": "function",
+          "line": 118,
+          "doc": "Two orthogonal directions, each marked by two image line segments."
+        },
+        {
+          "name": "fit_krt",
+          "kind": "function",
+          "line": 146,
+          "doc": "Fit positive-depth planar pose with vanishing-point or explicit focal."
+        },
+        {
+          "name": "adjust_krt",
+          "kind": "function",
+          "line": 212,
+          "doc": "Adjust camera pose; any edit discards the previous review."
+        },
+        {
+          "name": "validate_calibration_record",
+          "kind": "function",
+          "line": 265,
+          "doc": "Check invertible geometry, unit conventions and review binding."
+        },
+        {
+          "name": "resolve_calibration",
+          "kind": "function",
+          "line": 336,
+          "doc": "Use sequence overrides first, then explicitly confirmed camera groups."
+        },
+        {
+          "name": "save_calibration",
+          "kind": "function",
+          "line": 366,
+          "doc": "Only explicit saves with evidence and reviewer can mark a camera reviewed."
+        },
+        {
+          "name": "save_group_calibration",
+          "kind": "function",
+          "line": 404,
+          "doc": "Publish a reviewed reference; members need separate confirmation."
+        },
+        {
+          "name": "confirm_camera_group",
+          "kind": "function",
+          "line": 422,
+          "doc": ""
+        },
+        {
+          "name": "export_krt",
+          "kind": "function",
+          "line": 452,
+          "doc": "Upstream text uses millimetres; our JSON uses metres."
+        },
+        {
+          "name": "reference_images",
+          "kind": "function",
+          "line": 473,
+          "doc": "Select first, middle and final images from dataset metadata."
+        },
+        {
+          "name": "frame_number",
+          "kind": "function",
+          "line": 487,
+          "doc": ""
+        },
+        {
+          "name": "prepare_registry",
+          "kind": "function",
+          "line": 491,
+          "doc": "Generate contact sheets and similarity suggestions; never auto-review."
+        },
+        {
+          "name": "create_calibration_previews",
+          "kind": "function",
+          "line": 624,
+          "doc": "Save first/middle/last road grids, rectification and detector footpoints."
+        }
+      ]
+    },
+    "src/tracking/common.py": {
+      "summary": "Config, path v\u00e0 provenance d\u00f9ng chung",
+      "description": "Khai b\u00e1o baseline/class map, \u0111\u1ecdc timeline metadata, validate config, t\u00ecm \u1ea3nh/CSV, ghi JSON atomic v\u00e0 t\u1ea1o checksum/fingerprint/m\u00f4i tr\u01b0\u1eddng. L\u00e0 n\u1ec1n chung \u0111\u1ec3 run v\u00e0 cache t\u00e1i l\u1eadp \u0111\u01b0\u1ee3c.",
+      "definitions": [
+        {
+          "name": "environment_versions",
+          "kind": "function",
+          "line": 36,
+          "doc": "Record numerical dependencies so a changed environment invalidates reuse."
+        },
+        {
+          "name": "sha256_file",
+          "kind": "function",
+          "line": 57,
+          "doc": "Hash file contents in bounded memory."
+        },
+        {
+          "name": "fingerprint",
+          "kind": "function",
+          "line": 66,
+          "doc": "Hash JSON-compatible settings deterministically."
+        },
+        {
+          "name": "image_fingerprint",
+          "kind": "function",
+          "line": 73,
+          "doc": "Read image bytes concurrently while preserving the original hash order."
+        },
+        {
+          "name": "write_json",
+          "kind": "function",
+          "line": 81,
+          "doc": "Replace a JSON report atomically."
+        },
+        {
+          "name": "read_sequences",
+          "kind": "function",
+          "line": 92,
+          "doc": "Read the prepared dataset's timeline, without inferring it from detections."
+        },
+        {
+          "name": "resolve_config",
+          "kind": "function",
+          "line": 100,
+          "doc": "Apply the fixed baseline and validate operational options."
+        },
+        {
+          "name": "find_sequence_images",
+          "kind": "function",
+          "line": 148,
+          "doc": "Return the original frame numbers from the prepared tracking images."
+        },
+        {
+          "name": "find_detection_csv",
+          "kind": "function",
+          "line": 156,
+          "doc": "Resolve the explicit detector handoff convention."
+        }
+      ]
+    },
+    "src/tracking/detections.py": {
+      "summary": "Adapter detections v\u00e0 mapping xu\u1ed1ng ground",
+      "description": "Validate CSV, chuy\u1ec3n xyxy sang xywh, t\u1ea1o det_id \u1ed5n \u0111\u1ecbnh, cache v\u00e0 index theo frame. GroundMapper chi\u1ebfu \u0111\u00e1y gi\u1eefa bbox qua H, truy\u1ec1n covariance b\u1eb1ng Jacobian v\u00e0 h\u1ed7 tr\u1ee3 boundary noise/horizon margin theo config.",
+      "definitions": [
+        {
+          "name": "normalize_detections",
+          "kind": "function",
+          "line": 25,
+          "doc": "Convert xyxy to xywh without filtering, clipping, NMS or deduplication."
+        },
+        {
+          "name": "load_cached_detections",
+          "kind": "function",
+          "line": 68,
+          "doc": "Cache normalized arrays against source contents and adapter code."
+        },
+        {
+          "name": "detections_by_frame",
+          "kind": "function",
+          "line": 92,
+          "doc": "Index only populated frames; callers supply [] for every other frame."
+        },
+        {
+          "name": "write_mot_detections",
+          "kind": "function",
+          "line": 100,
+          "doc": "Write deterministic ten-column upstream-compatible detection records."
+        },
+        {
+          "name": "GroundMapper",
+          "kind": "class",
+          "line": 123,
+          "doc": "Map bbox bottom centers with the unchanged upstream measurement model."
+        },
+        {
+          "name": "GroundMapper.__init__",
+          "kind": "function",
+          "line": 126,
+          "doc": ""
+        },
+        {
+          "name": "GroundMapper.horizon_distance",
+          "kind": "function",
+          "line": 150,
+          "doc": "Signed pixel distance to the horizon; inf for an affine map."
+        },
+        {
+          "name": "GroundMapper.uv2xy",
+          "kind": "function",
+          "line": 156,
+          "doc": "Propagate image covariance with the inverse-homography Jacobian."
+        },
+        {
+          "name": "GroundMapper.xy2uv",
+          "kind": "function",
+          "line": 170,
+          "doc": "Project a ground point to the source image."
+        },
+        {
+          "name": "GroundMapper.mapto",
+          "kind": "function",
+          "line": 177,
+          "doc": "Keep upstream noise by default; optionally model censored feet."
+        }
+      ]
+    },
+    "src/tracking/evaluation.py": {
+      "summary": "\u0110\u00e1nh gi\u00e1 class-aware b\u1eb1ng TrackEval",
+      "description": "Validate GT/prediction, ch\u1ecdn XML-declared frames, \u00e1p d\u1ee5ng ignore policy v\u00e0 chuy\u1ec3n d\u1eef li\u1ec7u t\u1edbi HOTA/CLEAR/Identity. T\u1ed5ng h\u1ee3p theo sequence/class v\u00e0 xu\u1ea5t metric internals, protocol, frame map v\u00e0 summary.",
+      "definitions": [
+        {
+          "name": "filter_evaluation_boxes",
+          "kind": "function",
+          "line": 57,
+          "doc": "Apply the same ignore mask to GT and predictions, leaving sources intact."
+        },
+        {
+          "name": "_canonical_rows",
+          "kind": "function",
+          "line": 68,
+          "doc": "Reuse the large canonical CSV during batch evaluation; stat keys invalidate it."
+        },
+        {
+          "name": "_metrics",
+          "kind": "function",
+          "line": 79,
+          "doc": "Avoid importing unrelated benchmark adapters and optional dependencies."
+        },
+        {
+          "name": "evaluation_fingerprint",
+          "kind": "function",
+          "line": 107,
+          "doc": "Cover the GT, masks, protocol and metric implementations in cache keys."
+        },
+        {
+          "name": "_validate_boxes",
+          "kind": "function",
+          "line": 139,
+          "doc": "Reject invalid identifiers or numeric geometry before masking any frames."
+        },
+        {
+          "name": "_iou",
+          "kind": "function",
+          "line": 162,
+          "doc": "Full-box xywh IoU; canonical GT coordinates remain unchanged."
+        },
+        {
+          "name": "_metric_data",
+          "kind": "function",
+          "line": 179,
+          "doc": "Map IDs to contiguous metric indices without breaking identity at gaps."
+        },
+        {
+          "name": "_summary",
+          "kind": "function",
+          "line": 217,
+          "doc": "Expose score percentages and integer counts."
+        },
+        {
+          "name": "_combine",
+          "kind": "function",
+          "line": 233,
+          "doc": ""
+        },
+        {
+          "name": "_plain",
+          "kind": "function",
+          "line": 245,
+          "doc": ""
+        },
+        {
+          "name": "evaluate_run",
+          "kind": "function",
+          "line": 257,
+          "doc": "Evaluate a saved class-aware tracking run with the explicit project protocol."
+        }
+      ]
+    },
+    "src/tracking/geometry.py": {
+      "summary": "QC horizon, covariance v\u00e0 click noise",
+      "description": "Ki\u1ec3m tra h\u00ecnh h\u1ecdc tr\u00ean detections: kho\u1ea3ng c\u00e1ch c\u00f3 d\u1ea5u t\u1edbi horizon, covariance R sau mapping, quad v\u00e0 \u0111\u1ed9 nh\u1ea1y khi perturb b\u1ed1n \u0111i\u1ec3m. Ch\u1ec9 t\u1ea1o c\u1ea3nh b\u00e1o; kh\u00f4ng s\u1eeda camera, kh\u00f4ng d\u00f9ng GT.",
+      "definitions": [
+        {
+          "name": "horizon_distance",
+          "kind": "function",
+          "line": 10,
+          "doc": "Signed pixel distance, positive on the marked road patch's side."
+        },
+        {
+          "name": "sensitivity",
+          "kind": "function",
+          "line": 27,
+          "doc": "Perturb four clicks uniformly; keep the declared ground marks fixed."
+        },
+        {
+          "name": "inspect_geometry",
+          "kind": "function",
+          "line": 104,
+          "doc": "Inspect normalized, confidence-filtered detections with upstream R."
+        }
+      ]
+    },
+    "src/tracking/gmc.py": {
+      "summary": "\u01af\u1edbc l\u01b0\u1ee3ng chuy\u1ec3n \u0111\u1ed9ng n\u1ec1n v\u00e0 cache CMC",
+      "description": "Mask v\u00f9ng xe, d\u00f9ng sparse optical flow v\u00e0 RANSAC \u0111\u1ec3 \u01b0\u1edbc l\u01b0\u1ee3ng affine previous\u2192current. Cache theo input/code; frame \u01b0\u1edbc l\u01b0\u1ee3ng th\u1ea5t b\u1ea1i d\u00f9ng identity v\u00e0 ghi log.",
+      "definitions": [
+        {
+          "name": "foreground_mask",
+          "kind": "function",
+          "line": 15,
+          "doc": "Exclude all exported vehicle boxes from feature extraction."
+        },
+        {
+          "name": "estimate_affine",
+          "kind": "function",
+          "line": 30,
+          "doc": "Estimate a partial affine using LK tracks and RANSAC on background."
+        },
+        {
+          "name": "load_or_estimate_gmc",
+          "kind": "function",
+          "line": 85,
+          "doc": "Fingerprint every image so camera-motion caches survive only matching inputs."
+        }
+      ]
+    },
+    "src/tracking/lifecycle.py": {
+      "summary": "Wrapper c\u1eadp nh\u1eadt v\u00e0 h\u1ebft h\u1ea1n track",
+      "description": "G\u1ecdi update c\u1ee7a upstream. Khi fix_coasting b\u1eadt, s\u1eeda chuy\u1ec3n tr\u1ea1ng th\u00e1i v\u00e0 expiry c\u1ee7a confirmed track kh\u00f4ng \u0111\u01b0\u1ee3c g\u00e1n detection, k\u1ec3 c\u1ea3 tr\u01b0\u1eddng h\u1ee3p association low-score kh\u00f4ng c\u00f3 c\u1eb7p.",
+      "definitions": [
+        {
+          "name": "update_tracker",
+          "kind": "function",
+          "line": 4,
+          "doc": "Preserve upstream matching; expire unmatched tracks even without low scores."
+        }
+      ]
+    },
+    "src/tracking/physical.py": {
+      "summary": "Fit camera v\u1eadt l\u00fd v\u00e0 ch\u1ecdn focal",
+      "description": "D\u1ef1ng K/R/T v\u00e0 A c\u00f3 r\u00e0ng bu\u1ed9c camera, scan focal, fit pose t\u1eeb m\u1ed1c/\u0111\u01b0\u1eddng, ki\u1ec3m tra depth/horizon v\u00e0 \u0111\u1ed9 \u1ed5n \u0111\u1ecbnh k\u00edch th\u01b0\u1edbc xe. T\u1ea1o \u0111\u00e1nh gi\u00e1 sensitivity ph\u1ee5c v\u1ee5 proposal; kh\u00f4ng t\u1ef1 review hay ch\u1ea1y tracker.",
+      "definitions": [
+        {
+          "name": "camera",
+          "kind": "function",
+          "line": 15,
+          "doc": ""
+        },
+        {
+          "name": "ground_to_image",
+          "kind": "function",
+          "line": 22,
+          "doc": ""
+        },
+        {
+          "name": "pose_from_matrix",
+          "kind": "function",
+          "line": 28,
+          "doc": "Recover (rvec, t) of a physical A, choosing the camera-in-front sign."
+        },
+        {
+          "name": "residuals",
+          "kind": "function",
+          "line": 39,
+          "doc": "Pixel residuals of (u,v,x,y) marks and (u,v,axis,c) ground-line marks."
+        },
+        {
+          "name": "car_boxes",
+          "kind": "function",
+          "line": 55,
+          "doc": "Confident, unclipped car boxes, optionally near the reference frame."
+        },
+        {
+          "name": "_bottom_widths",
+          "kind": "function",
+          "line": 71,
+          "doc": ""
+        },
+        {
+          "name": "size_quality",
+          "kind": "function",
+          "line": 84,
+          "doc": "Horizon side, horizon margin and spread of car ground width by row."
+        },
+        {
+          "name": "_size_residuals",
+          "kind": "function",
+          "line": 107,
+          "doc": ""
+        },
+        {
+          "name": "size_cells",
+          "kind": "function",
+          "line": 115,
+          "doc": "8 row x 3 column image cells with enough cars for a stable median."
+        },
+        {
+          "name": "scan_focal",
+          "kind": "function",
+          "line": 126,
+          "doc": "Least-squares pose per focal; size_weight adds car-size constancy."
+        },
+        {
+          "name": "select_focal",
+          "kind": "function",
+          "line": 196,
+          "doc": "Feasible horizon first; then the geometric middle of the tie band."
+        },
+        {
+          "name": "click_sensitivity",
+          "kind": "function",
+          "line": 218,
+          "doc": "p5/p95 far-field distance ratio when marks move by N(0, sigma) px."
+        }
+      ]
+    },
+    "src/tracking/review.py": {
+      "summary": "Widget ch\u1ecdn \u0111i\u1ec3m v\u00e0 review calibration",
+      "description": "Giao di\u1ec7n notebook \u0111\u1ec3 ch\u1ecdn \u0111i\u1ec3m m\u1eb7t \u0111\u01b0\u1eddng, nh\u1eadp prior k\u00edch th\u01b0\u1edbc, fit H/KRT, \u0111i\u1ec1u ch\u1ec9nh pose, xem preview v\u00e0 l\u01b0u review cho sequence ho\u1eb7c camera group.",
+      "definitions": [
+        {
+          "name": "calibration_widget",
+          "kind": "function",
+          "line": 26,
+          "doc": "Collect corners, preview geometry, then explicitly approve a calibration."
+        }
+      ]
+    },
+    "src/tracking/runner.py": {
+      "summary": "Ch\u1ea1y UCMC tr\u00ean to\u00e0n timeline sequence",
+      "description": "Preflight input/camera/config, qu\u1ea3n l\u00fd provenance/resume v\u00e0 cache, map detections v\u00e0 g\u1ecdi tracker/Kalman upstream t\u1eebng frame. \u0110i\u1ec1u ph\u1ed1i class modes, CMC v\u00e0 c\u00e1c t\u00f9y ch\u1ecdn, HP/interpolation/trace, r\u1ed3i xu\u1ea5t tracks, MOT, preview v\u00e0 reports.",
+      "definitions": [
+        {
+          "name": "_upstream",
+          "kind": "function",
+          "line": 48,
+          "doc": "Isolate the clone's tracker package from project module names."
+        },
+        {
+          "name": "_Provider",
+          "kind": "class",
+          "line": 61,
+          "doc": ""
+        },
+        {
+          "name": "_Provider.__init__",
+          "kind": "function",
+          "line": 62,
+          "doc": ""
+        },
+        {
+          "name": "_Provider.cmc",
+          "kind": "function",
+          "line": 65,
+          "doc": "Match upstream Detector.cmc's forward image-box compensation."
+        },
+        {
+          "name": "interpolate_tracks",
+          "kind": "function",
+          "line": 77,
+          "doc": "Upstream DTI: >3 observations and 1 < frame distance < max_age."
+        },
+        {
+          "name": "_preview",
+          "kind": "function",
+          "line": 103,
+          "doc": ""
+        },
+        {
+          "name": "run_tracking",
+          "kind": "function",
+          "line": 144,
+          "doc": "Run full timelines; shared association and offline class voting are opt-in."
+        }
+      ]
+    },
+    "src/tracking/stabilize.py": {
+      "summary": "\u0110\u0103ng k\u00fd frame v\u1ec1 \u1ea3nh calibration g\u1ed1c",
+      "description": "\u01af\u1edbc l\u01b0\u1ee3ng v\u00e0 cache homography frame\u2192reference b\u1eb1ng SIFT n\u1ec1n/RANSAC t\u1ea1i keyframe; n\u1ed1i CMC gi\u1eefa c\u00e1c keyframe v\u00e0 gi\u1eef \u01b0\u1edbc l\u01b0\u1ee3ng khi fit b\u1ecb t\u1eeb ch\u1ed1i. T\u1ea1o GroundMapper theo t\u1eebng frame t\u1eeb ma tr\u1eadn \u0111\u0103ng k\u00fd v\u00e0 camera g\u1ed1c.",
+      "definitions": [
+        {
+          "name": "reference_of",
+          "kind": "function",
+          "line": 43,
+          "doc": "Return the sequence and frame whose image the calibration was drawn on."
+        },
+        {
+          "name": "frame_mapper",
+          "kind": "function",
+          "line": 56,
+          "doc": "Ground mapper of a frame whose pixels map to the reference by matrix."
+        },
+        {
+          "name": "_features",
+          "kind": "function",
+          "line": 67,
+          "doc": ""
+        },
+        {
+          "name": "register",
+          "kind": "function",
+          "line": 71,
+          "doc": "Directly fit frame->reference; reject weak or loose fits."
+        },
+        {
+          "name": "estimate_stabilization",
+          "kind": "function",
+          "line": 108,
+          "doc": "Return M (num_frames+1, 3, 3) and per-frame quality arrays."
+        },
+        {
+          "name": "load_or_estimate_stabilization",
+          "kind": "function",
+          "line": 184,
+          "doc": "Cache M against images, detections, CMC, reference image and code."
+        },
+        {
+          "name": "stabilize_sequence",
+          "kind": "function",
+          "line": 284,
+          "doc": "Resolve the reference image and its vehicle boxes, then load M."
+        }
+      ]
+    },
+    "src/tracking/subsets.py": {
+      "summary": "G\u1ed9p metric cho easy, medium, hard",
+      "description": "\u0110\u1ecdc difficulty lists v\u00e0 ki\u1ec3m tra membership, tr\u00f9ng/overlap ho\u1eb7c sequence ch\u01b0a \u0111\u01b0\u1ee3c ph\u00e2n nh\u00f3m. G\u1ed9p metric internals \u0111\u00e3 l\u01b0u b\u1eb1ng TrackEval thay v\u00ec l\u1ea5y trung b\u00ecnh HOTA t\u1eebng video.",
+      "definitions": [
+        {
+          "name": "difficulty_lists",
+          "kind": "function",
+          "line": 14,
+          "doc": "Deduplicate source lists and expose missing membership instead of guessing."
+        },
+        {
+          "name": "aggregate_saved",
+          "kind": "function",
+          "line": 38,
+          "doc": "Combine per-sequence metric internals, retaining HOTA threshold arrays."
+        }
+      ]
+    },
+    "src/tracking/trace.py": {
+      "summary": "Quan s\u00e1t association cost t\u1ea1i runtime",
+      "description": "Ghi c\u00e1c cost th\u1ef1c \u0111\u01b0\u1ee3c upstream g\u1ecdi, Mahalanobis/logdet, stage/gate, innovation, covariance v\u00e0 assignment. Gi\u1eef nguy\u00ean cost tr\u1ea3 v\u1ec1 v\u00e0 ph\u1ee5c h\u1ed3i method sau khi k\u1ebft th\u00fac window ho\u1eb7c g\u1eb7p l\u1ed7i.",
+      "definitions": [
+        {
+          "name": "capture_costs",
+          "kind": "function",
+          "line": 32,
+          "doc": "Restore every patched instance method, including when update raises."
+        }
+      ]
+    },
+    "src/tracking/tuning.py": {
+      "summary": "Smoke H/KRT, Tune-8 v\u00e0 Hold-out-4",
+      "description": "So homography/KRT tr\u00ean ba val sequences c\u1ed1 \u0111\u1ecbnh. Tune t\u1ed1i \u0111a 15 slot tr\u00ean Tune-8 v\u1edbi E10, kh\u00f3a winner r\u1ed3i x\u00e1c nh\u1eadn baseline/winner tr\u00ean Hold-out-4. Qu\u1ea3n l\u00fd provenance, cache v\u00e0 ch\u1ecdn theo HOTA t\u1ed5ng h\u1ee3p TrackEval, IDF1, IDS, runtime.",
+      "definitions": [
+        {
+          "name": "_val",
+          "kind": "function",
+          "line": 49,
+          "doc": ""
+        },
+        {
+          "name": "validation_groups",
+          "kind": "function",
+          "line": 68,
+          "doc": "Reject a changed split before selecting any tracking parameters."
+        },
+        {
+          "name": "_inputs",
+          "kind": "function",
+          "line": 77,
+          "doc": "Bind an experiment to source CSV bytes rather than its folder name."
+        },
+        {
+          "name": "_code",
+          "kind": "function",
+          "line": 89,
+          "doc": "Fingerprint the mapper, lifecycle and upstream tracker code."
+        },
+        {
+          "name": "_preflight",
+          "kind": "function",
+          "line": 98,
+          "doc": ""
+        },
+        {
+          "name": "_start",
+          "kind": "function",
+          "line": 117,
+          "doc": ""
+        },
+        {
+          "name": "_rank",
+          "kind": "function",
+          "line": 136,
+          "doc": ""
+        },
+        {
+          "name": "_trial",
+          "kind": "function",
+          "line": 146,
+          "doc": ""
+        },
+        {
+          "name": "run_smoke",
+          "kind": "function",
+          "line": 200,
+          "doc": "Compare both reviewed camera methods on three complete videos."
+        },
+        {
+          "name": "tune",
+          "kind": "function",
+          "line": 272,
+          "doc": "Select on Tune-8 only; Hold-out-4 is reserved for confirmation."
+        },
+        {
+          "name": "confirm_validation",
+          "kind": "function",
+          "line": 435,
+          "doc": "Freeze the Tune-8 winner before comparing it on Hold-out-4."
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Static imports only; dynamic upstream imports are described in the Markdown diagrams",
+    "File grouping is editorial; arrows are AST-extracted",
+    "src/README.md is documentation, listed in the guides rather than a Python node"
+  ]
+}

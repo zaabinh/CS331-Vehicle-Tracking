@@ -1,0 +1,202 @@
+{
+  "scripts/data/data_pipeline.py": {
+    "summary": "CLI kiểm kê và chuẩn bị dataset",
+    "description": "Nhận lệnh inspect hoặc prepare; điều phối kiểm kê raw hoặc gọi prepare_dataset để tạo dataset. Đây là entry point chung cho data."
+  },
+  "scripts/data/prepare_dataset.py": {
+    "summary": "Dựng canonical, YOLO, MOT và metadata",
+    "description": "Đọc fixed splits/config, kiểm kê raw, parse XML, dựng canonical, xuất nhãn/ảnh YOLO và MOT, thống kê và validate. Hỗ trợ smoke và labels-only để tái tạo nhãn nhưng giữ ảnh đã export."
+  },
+  "scripts/data/archive_raw.py": {
+    "summary": "Backup raw và xác minh checksum",
+    "description": "Chỉ đóng gói raw sau khi inventory hợp lệ. Tạo TAR, sao chép tới thư mục backup, đọc lại để kiểm tra SHA256 rồi ghi manifest VERIFIED; không xóa raw."
+  },
+  "scripts/data/create_subset.py": {
+    "summary": "Tạo train subset tái lập bằng seed",
+    "description": "Chọn số ảnh train giới hạn bằng hash theo seed và lấy luân phiên các sequence. Sinh train list, YAML và manifest riêng, giữ nguyên val/test."
+  },
+  "scripts/data/package_dataset.py": {
+    "summary": "Đóng gói các artifact dataset đã duyệt",
+    "description": "Kiểm tra validation và visual inspection, tùy chọn revalidate. Tạo TAR detection, tracking GT và metadata cùng manifest/checksum; dùng file partial để tránh nhầm output chưa hoàn tất."
+  },
+  "scripts/data/rebase_dataset.py": {
+    "summary": "Cập nhật path sau khi chuyển dataset",
+    "description": "Điều chỉnh đường dẫn gốc trong data.yaml của detection sau khi giải nén hoặc chuyển dataset sang local/Colab khác."
+  },
+  "src/data/parse_detrac.py": {
+    "summary": "Kiểm kê raw và parse annotation XML",
+    "description": "inspect_raw kiểm tra XML/ảnh và timeline; parse_detrac trích object, vùng ignore, region_overlap và metadata sequence/frame. Phân biệt thiếu ảnh với ảnh chưa có entry XML; giữ thuộc tính nguồn."
+  },
+  "src/data/canonical.py": {
+    "summary": "Gộp và chuẩn hóa annotation nguồn",
+    "description": "Gộp các bảng sequence, chuyển tên loại xe sang class ID, kiểm tra class lạ, sắp xếp sequence/frame/track và ghi canonical/annotations.csv."
+  },
+  "src/data/split.py": {
+    "summary": "Đọc và kiểm tra sequence splits",
+    "description": "Đọc fixed split lists, kiểm tra membership không trùng giữa train/val/test. Có helper tạo split nhưng pipeline chuẩn bị hiện tại dùng các split đã chốt."
+  },
+  "src/data/validate.py": {
+    "summary": "Validate canonical, ảnh và exports",
+    "description": "Kiểm tra tính nhất quán annotation, class, bbox, ảnh và timeline, sau đó đối chiếu nhãn/ảnh YOLO và MOT với canonical. Ghi validation report phục vụ nghiệm thu và đóng gói."
+  },
+  "src/data/export_yolo.py": {
+    "summary": "Xuất Detection dataset định dạng YOLO",
+    "description": "Chỉ lấy frame được XML khai báo và phù hợp stride từng split. Copy ảnh, clip/chuẩn hóa bbox khi xuất nhãn YOLO, tạo train/val/test lists và data.yaml. Entry XML rỗng tạo nhãn rỗng."
+  },
+  "src/data/export_mot.py": {
+    "summary": "Xuất full timeline và MOT ground truth",
+    "description": "Giữ toàn bộ frame liên tục cho tracking, copy ảnh vào img1, xuất gt.txt và seqinfo.ini theo sequence. GT giữ bbox nguồn và class của UA-DETRAC."
+  },
+  "src/data/statistics.py": {
+    "summary": "Thống kê class, frame và track",
+    "description": "Tạo dataset_stats, class_distribution, objects_per_frame và track_lengths. Phân biệt số frame quan sát được, frame span và trajectory_length từ XML; tổng hợp speed, occlusion và truncation."
+  },
+  "src/data/utils.py": {
+    "summary": "I/O, SHA256 và chuyển tọa độ bbox",
+    "description": "Các helper đọc YAML, ghi JSON/CSV, tính checksum, copy ảnh, clip bbox và chuyển xywh sang nhãn YOLO chuẩn hóa. Được tái dùng trong chuẩn bị và export dataset."
+  },
+  "src/data/ignore_regions.py": {
+    "summary": "Lọc box theo union của vùng ignore",
+    "description": "Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp."
+  },
+  "src/tracking/calibration.py": {
+    "summary": "Fit H/KRT, quản lý camera và review",
+    "description": "Fit homography hoặc KRT, tạo preview/contact sheet, lưu registry/group/override. Resolve camera theo sequence rồi group đã xác nhận, kiểm tra ma trận/đơn vị/review hash và xuất KRT TXT."
+  },
+  "src/tracking/review.py": {
+    "summary": "Widget chọn điểm và review calibration",
+    "description": "Giao diện notebook để chọn điểm mặt đường, nhập prior kích thước, fit H/KRT, điều chỉnh pose, xem preview và lưu review cho sequence hoặc camera group."
+  },
+  "src/tracking/physical.py": {
+    "summary": "Fit camera vật lý và chọn focal",
+    "description": "Dựng K/R/T và A có ràng buộc camera, scan focal, fit pose từ mốc/đường, kiểm tra depth/horizon và độ ổn định kích thước xe. Tạo đánh giá sensitivity phục vụ proposal; không tự review hay chạy tracker."
+  },
+  "src/tracking/geometry.py": {
+    "summary": "QC horizon, covariance và click noise",
+    "description": "Kiểm tra hình học trên detections: khoảng cách có dấu tới horizon, covariance R sau mapping, quad và độ nhạy khi perturb bốn điểm. Chỉ tạo cảnh báo; không sửa camera, không dùng GT."
+  },
+  "src/tracking/detections.py": {
+    "summary": "Adapter detections và mapping xuống ground",
+    "description": "Validate CSV, chuyển xyxy sang xywh, tạo det_id ổn định, cache và index theo frame. GroundMapper chiếu đáy giữa bbox qua H, truyền covariance bằng Jacobian và hỗ trợ boundary noise/horizon margin theo config."
+  },
+  "src/tracking/gmc.py": {
+    "summary": "Ước lượng chuyển động nền và cache CMC",
+    "description": "Mask vùng xe, dùng sparse optical flow và RANSAC để ước lượng affine previous→current. Cache theo input/code; frame ước lượng thất bại dùng identity và ghi log."
+  },
+  "src/tracking/stabilize.py": {
+    "summary": "Đăng ký frame về ảnh calibration gốc",
+    "description": "Ước lượng và cache homography frame→reference bằng SIFT nền/RANSAC tại keyframe; nối CMC giữa các keyframe và giữ ước lượng khi fit bị từ chối. Tạo GroundMapper theo từng frame từ ma trận đăng ký và camera gốc."
+  },
+  "src/tracking/runner.py": {
+    "summary": "Chạy UCMC trên toàn timeline sequence",
+    "description": "Preflight input/camera/config, quản lý provenance/resume và cache, map detections và gọi tracker/Kalman upstream từng frame. Điều phối class modes, CMC và các tùy chọn, HP/interpolation/trace, rồi xuất tracks, MOT, preview và reports."
+  },
+  "src/tracking/lifecycle.py": {
+    "summary": "Wrapper cập nhật và hết hạn track",
+    "description": "Gọi update của upstream. Khi fix_coasting bật, sửa chuyển trạng thái và expiry của confirmed track không được gán detection, kể cả trường hợp association low-score không có cặp."
+  },
+  "src/tracking/trace.py": {
+    "summary": "Quan sát association cost tại runtime",
+    "description": "Ghi các cost thực được upstream gọi, Mahalanobis/logdet, stage/gate, innovation, covariance và assignment. Giữ nguyên cost trả về và phục hồi method sau khi kết thúc window hoặc gặp lỗi."
+  },
+  "src/tracking/evaluation.py": {
+    "summary": "Đánh giá class-aware bằng TrackEval",
+    "description": "Validate GT/prediction, chọn XML-declared frames, áp dụng ignore policy và chuyển dữ liệu tới HOTA/CLEAR/Identity. Tổng hợp theo sequence/class và xuất metric internals, protocol, frame map và summary."
+  },
+  "src/tracking/subsets.py": {
+    "summary": "Gộp metric cho easy, medium, hard",
+    "description": "Đọc difficulty lists và kiểm tra membership, trùng/overlap hoặc sequence chưa được phân nhóm. Gộp metric internals đã lưu bằng TrackEval thay vì lấy trung bình HOTA từng video."
+  },
+  "src/tracking/tuning.py": {
+    "summary": "Smoke H/KRT, Tune-8 và Hold-out-4",
+    "description": "So homography/KRT trên ba val sequences cố định. Tune tối đa 15 slot trên Tune-8 với E10, khóa winner rồi xác nhận baseline/winner trên Hold-out-4. Quản lý provenance, cache và chọn theo HOTA tổng hợp TrackEval, IDF1, IDS, runtime."
+  },
+  "src/tracking/common.py": {
+    "summary": "Config, path và provenance dùng chung",
+    "description": "Khai báo baseline/class map, đọc timeline metadata, validate config, tìm ảnh/CSV, ghi JSON atomic và tạo checksum/fingerprint/môi trường. Là nền chung để run và cache tái lập được."
+  },
+  "src/analysis/detection_audit.py": {
+    "summary": "Phân tích detection candidate và lỗi bỏ sót",
+    "description": "Ghép candidate với GT để phân tích khả năng detector cung cấp observation, confidence, class và localization; tái dùng IoU/ignore policy của evaluator."
+  },
+  "src/analysis/tracking_cases.py": {
+    "summary": "Chẩn đoán và visualize FN, FP, IDS",
+    "description": "Đối chiếu GT/tracks để chẩn đoán lỗi, chấm cửa sổ thời gian và xếp best/worst cases. Vẽ frame/comparison và xuất clip, dùng cùng policy IoU/ignore để đối chiếu evaluator."
+  },
+  "scripts/tracking/tracking_pipeline.py": {
+    "summary": "CLI camera, adapter, run, eval và tune",
+    "description": "Entry point các command prepare-camera/status/adapt/run/evaluate/smoke/tune/confirm-val và aliases. Tune trên Tune-8, xác nhận Hold-out-4 sau khi khóa cấu hình; hỗ trợ tqdm notebook. Không chạy lại YOLO."
+  },
+  "scripts/tracking/setup_ucmc.py": {
+    "summary": "Khởi tạo upstream và compatibility patch",
+    "description": "Khởi tạo pinned UCMCTrack submodule nếu cần và kiểm tra/áp dụng patches/ucmc_compat.patch. Phát hiện patch đã áp dụng để không áp dụng lặp."
+  },
+  "scripts/tracking/propose_camera_homographies.py": {
+    "summary": "Tạo H proposals từ camera specification",
+    "description": "Đọc mốc/kích thước trong camera proposal config, fit homography, tạo registry proposal, preview/contact sheet và trang review. Proposal cần người dùng xác nhận."
+  },
+  "scripts/tracking/propose_physical_homographies.py": {
+    "summary": "Tạo và duyệt physical camera proposals",
+    "description": "Command propose dùng physical.py để fit camera từ điểm/đường và detection car, xuất ma trận, comparison, quality summary và input lock. Command approve lưu các sequence được người dùng duyệt qua calibration API."
+  },
+  "scripts/tracking/prepare_test_cameras.py": {
+    "summary": "Tạo draft cho camera test còn thiếu",
+    "description": "Đọc test_camera_drafts config và tạo proposal H cho test sequences chưa reviewed. Giữ camera đã reviewed, xuất preview/registry/provenance và để trạng thái draft cần review."
+  },
+  "scripts/tracking/inspect_tracking_geometry.py": {
+    "summary": "CLI kiểm tra geometry trên detections",
+    "description": "Snapshot registry một lần, normalize/filter detections theo conf và gọi geometry.inspect_geometry. Ghi summary, risky detections, source/code hashes và phát hiện input thay đổi; không cần ảnh/GT."
+  },
+  "scripts/tracking/warm_tracking_cache.py": {
+    "summary": "Prewarm detection và CMC cache song song",
+    "description": "Chọn sequence theo split và tính trước các cache dùng chung với runner theo run root, giảm thời gian chờ ở tracking run. Tái dùng cùng adapter và GMC loader."
+  },
+  "scripts/tracking/prepare_tracking_cmc_cache.py": {
+    "summary": "Chuẩn bị test CMC cache cho thí nghiệm V3",
+    "description": "Helper lịch sử: chỉ tính cache cho đủ 40 test sequences sau khi val selection xác nhận CMC thắng. Ghi preparation lock và chạy các sequence song song."
+  },
+  "scripts/tracking/revalidate_tracking.py": {
+    "summary": "Chấm lại trials và follow-up V2",
+    "description": "Re-evaluate saved trials với protocol hiện tại, chạy các follow-up/reproduction được định nghĩa và tổng hợp leaderboard/best config cho workflow V2."
+  },
+  "scripts/tracking/refine_tracking.py": {
+    "summary": "Chạy thí nghiệm refinement V3 trên val",
+    "description": "Harness hữu hạn cho các biến thể refinement V3; tái lập control, chạy/evaluate toàn val, khóa input/checksums và lưu trials/leaderboard/best config."
+  },
+  "scripts/tracking/compare_tracking_cmc.py": {
+    "summary": "So V3, CMC và upstream control",
+    "description": "Chạy so sánh CMC trên val, khóa lựa chọn trước test và đối chiếu run/metrics có checksum. Tổng hợp per-sequence, camera groups và difficulty subsets."
+  },
+  "scripts/tracking/finalize_reviewed_tracking.py": {
+    "summary": "Val-select rồi test với reviewed snapshot",
+    "description": "Kiểm tra đủ 100 camera reviewed và fixed splits, khóa experiment context. So các candidate trên val rồi chạy test bằng config đã chọn; tái dùng helper từ compare_tracking_cmc."
+  },
+  "scripts/tracking/run_tracking_test.py": {
+    "summary": "Chạy test bằng cấu hình chọn trên val",
+    "description": "Đọc cấu hình val-selected, khóa selection/input/protocol rồi chạy tracking và evaluation trên test. Xuất completion và thống kê các nhóm difficulty."
+  },
+  "scripts/tracking/audit_tracking_detections.py": {
+    "summary": "Xuất detector audit theo sequence/split",
+    "description": "Nạp canonical GT, annotation timeline, ignore regions và detector CSV, gọi detection_audit.audit_sequence rồi xuất bảng chẩn đoán detector."
+  },
+  "scripts/tracking/audit_tracking_errors.py": {
+    "summary": "Đối chiếu lỗi tracking với evaluation",
+    "description": "Chạy tracking_cases.diagnose cho saved tracks, kết hợp detector audit để phân tích FN/FP/IDS và kiểm tra các count phù hợp evaluator trước khi báo cáo."
+  },
+  "scripts/tracking/analyze_tracking_test.py": {
+    "summary": "Tổng hợp và vẽ các error cases trên test",
+    "description": "Xếp hạng cửa sổ/case, tổng hợp border FP, class/size FN, IDS và difficulty statistics. Vẽ các frame/figure và bảng dùng cho báo cáo lỗi test."
+  },
+  "scripts/tracking/export_tracking_bundle.py": {
+    "summary": "Xuất gói TrackEval chung cho val/test",
+    "description": "Kiểm tra complete fixed split runs rồi đóng gói source tracks, evaluation inputs và per-class compact MOT. Giữ original frame mapping, ignore policy và provenance."
+  },
+  "scripts/tracking/verify_tracking_bundle.py": {
+    "summary": "Kiểm chứng bundle và metric agreement",
+    "description": "Đọc lại bundle/MOT, đánh giá bằng cùng TrackEval/protocol và so với kết quả tham chiếu để xác nhận việc export không làm thay đổi metric."
+  },
+  "scripts/tracking/package_tracking_delivery.py": {
+    "summary": "Đóng gói bàn giao V3 lịch sử",
+    "description": "Packager theo artifact/path của delivery V3: yêu cầu completion và diagnostics/bundle verification, tạo ZIP cho outputs, analysis, calibration và tracked code, kiểm tra CRC/SHA256."
+  }
+}

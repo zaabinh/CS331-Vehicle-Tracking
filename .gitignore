@@ -10,3 +10,4 @@ __pycache__/
 .venv-tracking/
 outputs
 UCMC/*.pdf
+.cleanup_backups/

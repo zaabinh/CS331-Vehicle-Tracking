@@ -13,7 +13,7 @@ nằm ở `outputs/ua_detrac`.
 
 ```powershell
 python -m pip install -r requirements.txt
-python scripts/inspect_dataset.py `
+python scripts/data/data_pipeline.py inspect `
   --raw data/raw `
   --report outputs/ua_detrac/raw_inventory.json
 ```
@@ -57,9 +57,9 @@ chạy lại pipeline nếu filesystem VM đã bị xóa.
 CLI tương ứng để tạo smoke/full:
 
 ```bash
-python scripts/prepare_dataset.py --raw data/raw \
+python scripts/data/prepare_dataset.py --raw data/raw \
   --output outputs/ua_detrac/smoke_v1.1 --smoke
-python scripts/prepare_dataset.py --raw data/raw \
+python scripts/data/prepare_dataset.py --raw data/raw \
   --output outputs/ua_detrac/dataset_v1.1
 ```
 
@@ -67,7 +67,7 @@ Pipeline không ghi đè output. Chọn tên/version output mới nếu thư m�
 tại. Để package, phải có validation `PASSED` và visual review `PASSED`:
 
 ```bash
-python scripts/package_dataset.py outputs/ua_detrac/dataset_v1.1 \
+python scripts/data/package_dataset.py outputs/ua_detrac/dataset_v1.1 \
   --artifacts outputs/ua_detrac/artifacts
 ```
 
@@ -116,7 +116,7 @@ canonical lưu từng giá trị; bảng track chỉ tổng hợp min/max để 
 subset:
 
 ```bash
-python /path/to/CS331-Vehicle-Tracking/scripts/rebase_dataset.py \
+python /path/to/CS331-Vehicle-Tracking/scripts/data/rebase_dataset.py \
   /path/to/detection
 ```
 

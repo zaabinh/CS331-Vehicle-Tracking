@@ -1,0 +1,145 @@
+{
+  "batch_id": "physical_v1",
+  "description": "Physically constrained proposals for cameras flagged by the IDS/geometry analysis. Selection uses reviewer marks, frame paint centroids and detector boxes only; no tracking metric.",
+  "base_calibration": "outputs/tracking/calibration/registry_reviewed_h100_7f16c297.json",
+  "detections": "outputs/detections_full_yolo26l_E17",
+  "cameras": {
+    "MVI_40892": {
+      "kind": "reviewer_points"
+    },
+    "MVI_39511": {
+      "kind": "reviewer_points"
+    },
+    "MVI_40761": {
+      "kind": "reviewer_points"
+    },
+    "MVI_40762": {
+      "kind": "reviewer_points"
+    },
+    "MVI_40763": {
+      "kind": "reviewer_points"
+    },
+    "MVI_39271": {
+      "kind": "reviewer_points"
+    },
+    "MVI_40701": {
+      "kind": "lane_lines",
+      "reference_frame": 864,
+      "note": "Reviewer quad lies on curved turning guide lines; use paint centroids of three straight dashed approach-lane lines (bottom right, frame 864), assumed equally spaced at the registry lane-width prior.",
+      "origin": [
+        581.8615384615384,
+        397.10769230769233
+      ],
+      "lines": [
+        {
+          "x_m": 0.0,
+          "points": [
+            [
+              597.873417721519,
+              416.9620253164557
+            ],
+            [
+              612.939024390244,
+              438.4756097560976
+            ],
+            [
+              628.743119266055,
+              461.3119266055046
+            ],
+            [
+              644.890243902439,
+              487.0121951219512
+            ],
+            [
+              663.0375939849624,
+              514.984962406015
+            ]
+          ]
+        },
+        {
+          "x_m": 3.5,
+          "points": [
+            [
+              758.5822784810126,
+              398.0632911392405
+            ],
+            [
+              782.7432432432432,
+              417.85135135135135
+            ],
+            [
+              808.1958762886597,
+              439.4845360824742
+            ],
+            [
+              833.3392857142857,
+              462.4821428571428
+            ],
+            [
+              859.2605042016806,
+              486.78991596638656
+            ],
+            [
+              889.0457516339869,
+              515.9869281045752
+            ]
+          ]
+        },
+        {
+          "x_m": 7.0,
+          "points": [
+            [
+              917.1834319526628,
+              402.49112426035504
+            ],
+            [
+              946.0114942528736,
+              423.6781609195402
+            ]
+          ]
+        }
+      ],
+      "init_image": [
+        [
+          581.8615384615384,
+          397.10769230769233
+        ],
+        [
+          663.0375939849624,
+          514.984962406015
+        ],
+        [
+          889.0457516339869,
+          515.9869281045752
+        ],
+        [
+          758.5822784810126,
+          398.0632911392405
+        ]
+      ],
+      "init_ground": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          20
+        ],
+        [
+          3.5,
+          20
+        ],
+        [
+          3.5,
+          0
+        ]
+      ],
+      "lane_width_m": 3.5
+    },
+    "MVI_40792": {
+      "kind": "reviewer_points_soft",
+      "note": "Reviewer corners are kept as soft constraints with car-size constancy; low confidence, re-pick a larger rectangle."
+    }
+  }
+}

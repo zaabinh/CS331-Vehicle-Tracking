@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UA-DETRAC pipeline file maps</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #0f172a; background: #f8fafc; font: 15px "Segoe UI", Arial, sans-serif; }
+    header { padding: 18px 24px; background: white; border-bottom: 1px solid #cbd5e1; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 8px 0; }
+    nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button, input, .tab { font: inherit; }
+    button, .tab { padding: 7px 13px; border: 1px solid #94a3b8; border-radius: 6px; background: white; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .tab-choice { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #data-choice:checked ~ header #data-tab,
+    #tracking-choice:checked ~ header #tracking-tab { background: #dbeafe; border-color: #3b82f6; }
+    #data-choice:focus-visible ~ header #data-tab,
+    #tracking-choice:focus-visible ~ header #tracking-tab,
+    button:focus-visible, input:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+    #search { width: min(340px, 100%); padding: 8px 11px; border: 1px solid #94a3b8; border-radius: 6px; }
+    #zoom-level { min-width: 48px; font-variant-numeric: tabular-nums; }
+    #status { padding: 8px 11px; border-radius: 6px; background: #fff7ed; color: #9a3412; font-size: 13px; }
+    #status.ready { background: #ecfdf5; color: #166534; }
+    #status.error { background: #fef2f2; color: #991b1b; }
+    .note { color: #475569; font-size: 13px; }
+    main { display: flex; min-height: 400px; }
+    section { display: none; min-width: 0; flex: 1; }
+    #data-choice:checked ~ main #data,
+    #tracking-choice:checked ~ main #tracking { display: block; }
+    .canvas { overflow: auto; height: 65vh; min-height: 380px; cursor: grab; border: 1px solid #e2e8f0; overscroll-behavior: contain; }
+    .canvas.dragging { cursor: grabbing; user-select: none; }
+    .canvas svg { display: block; max-width: none; width: 100%; height: auto; }
+    .node.selected rect { stroke: #2563eb; stroke-width: 4px; }
+    .node.selected text { font-weight: 700; }
+    aside { width: 360px; max-height: 75vh; overflow: auto; padding: 16px; border-left: 1px solid #cbd5e1; background: white; }
+    aside h2 { margin: 0 0 12px; font-size: 17px; }
+    aside h3 { margin: 16px 0 8px; font-size: 14px; }
+    #file-description { font-size: 14px; line-height: 1.6; }
+    #definitions { padding-left: 18px; font-size: 12px; overflow-wrap: anywhere; }
+    #definitions li { margin: 9px 0; line-height: 1.5; }
+    #definitions code { color: #1d4ed8; }
+    details summary { cursor: pointer; font-size: 13px; margin-top: 14px; }
+    #detail { font: 13px Consolas, monospace; overflow-wrap: anywhere; }
+    #relations { padding-left: 19px; font-size: 12px; overflow-wrap: anywhere; }
+    #relations li { margin: 7px 0; }
+    #relations button { text-align: left; font: inherit; padding: 3px 5px; }
+    @media (max-width: 900px) {
+      header { padding: 14px; }
+      main { flex-direction: column; }
+      aside { width: 100%; max-height: none; border-left: 0; }
+      .canvas { height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <input class="tab-choice" type="radio" name="pipeline" id="data-choice" checked>
+  <input class="tab-choice" type="radio" name="pipeline" id="tracking-choice">
+  <header>
+    <h1>Data pipeline &amp; Tracking pipeline</h1>
+    <p>Mỗi ô có tóm tắt chức năng; bấm file để xem mô tả, hàm/lớp và imports. Kéo để di chuyển, lăn chuột để zoom.</p>
+    <nav aria-label="Điều khiển bản đồ">
+      <label class="tab" id="data-tab" for="data-choice">Data</label>
+      <label class="tab" id="tracking-tab" for="tracking-choice">Tracking</label>
+      <input id="search" type="search" aria-label="Tìm file" placeholder="Tìm tên file, chức năng hoặc hàm..." disabled>
+      <button id="out" type="button" aria-label="Thu nhỏ" disabled>−</button>
+      <output id="zoom-level" aria-live="polite">—</output>
+      <button id="in" type="button" aria-label="Phóng to" disabled>+</button>
+      <button id="fit" type="button" disabled>Vừa màn hình</button>
+      <button id="reset" type="button" disabled>Đặt lại</button>
+    </nav>
+    <p id="status" role="status">Tương tác chưa khởi tạo. Nếu thông báo này không đổi, JavaScript chưa chạy: tải file HTML về máy, mở trực tiếp bằng Chrome/Edge và kiểm tra quyền JavaScript của trình duyệt.</p>
+    <noscript><p>JavaScript đang bị tắt hoặc bị phần xem trước chặn. Hai tab vẫn hoạt động; chọn file, kéo và zoom cần mở HTML với JavaScript được phép chạy.</p></noscript>
+    <p class="note"><a href="../DATA_PIPELINE_DIAGRAM.md">Luồng data chi tiết</a> · <a href="../ucmc/TRACKING_PIPELINE_DIAGRAM.md">Luồng tracking chi tiết</a> · Xanh dương: script · Xanh lá: module · Xám: package. Mũi tên: caller → imported module. Không cần Internet.</p>
+  </header>
+  <main>
+    <section id="data" aria-label="Data file map"><div class="canvas" aria-label="Vùng bản đồ Data"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1376 914" role="img" aria-label="DATA / complete file import map">
+<defs><marker id="data-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7" fill="#64748b"/></marker></defs>
+<style>text{font-family:Segoe UI,Arial,sans-serif}.edge{fill:none;stroke:#94a3b8;stroke-width:1;opacity:.23}.node rect{stroke-width:1.3}.node{cursor:pointer}.node:focus rect{stroke:#111827;stroke-width:3}</style>
+<rect width="1376" height="914" fill="#f8fafc"/>
+<text x="24" y="35" font-size="23" font-weight="700" fill="#0f172a">DATA / complete file import map</text>
+<text x="24" y="61" font-size="13" fill="#475569">Arrows = direct Python imports, NOT execution order. Blue = script; green = module; gray = package.</text>
+<text x="24" y="104" font-size="14" font-weight="700" fill="#334155">Data scripts</text>
+<text x="360" y="104" font-size="14" font-weight="700" fill="#334155">Parse / canonical / checks</text>
+<text x="696" y="104" font-size="14" font-weight="700" fill="#334155">Exports / metadata / utilities</text>
+<text x="1032" y="104" font-size="14" font-weight="700" fill="#334155">Shared policy / package</text>
+<path class="edge" data-from="data-n0" data-to="data-n11" d="M336 181.0 C348.0 181.0 348.0 305.0 360 305.0" marker-end="url(#data-arrow)"><title>scripts/data/archive_raw.py imports src/data/parse_detrac.py</title></path>
+<path class="edge" data-from="data-n0" data-to="data-n14" d="M336 181.0 C516.0 181.0 516.0 553.0 696 553.0" marker-end="url(#data-arrow)"><title>scripts/data/archive_raw.py imports src/data/utils.py</title></path>
+<path class="edge" data-from="data-n1" data-to="data-n14" d="M336 305.0 C516.0 305.0 516.0 553.0 696 553.0" marker-end="url(#data-arrow)"><title>scripts/data/create_subset.py imports src/data/utils.py</title></path>
+<path class="edge" data-from="data-n2" data-to="data-n4" d="M336 429.0 C353 429.0 353 677.0 336 677.0" marker-end="url(#data-arrow)"><title>scripts/data/data_pipeline.py imports scripts/data/prepare_dataset.py</title></path>
+<path class="edge" data-from="data-n2" data-to="data-n11" d="M336 429.0 C348.0 429.0 348.0 305.0 360 305.0" marker-end="url(#data-arrow)"><title>scripts/data/data_pipeline.py imports src/data/parse_detrac.py</title></path>
+<path class="edge" data-from="data-n2" data-to="data-n14" d="M336 429.0 C516.0 429.0 516.0 553.0 696 553.0" marker-end="url(#data-arrow)"><title>scripts/data/data_pipeline.py imports src/data/utils.py</title></path>
+<path class="edge" data-from="data-n3" data-to="data-n12" d="M336 553.0 C348.0 553.0 348.0 429.0 360 429.0" marker-end="url(#data-arrow)"><title>scripts/data/package_dataset.py imports src/data/split.py</title></path>
+<path class="edge" data-from="data-n3" data-to="data-n14" d="M336 553.0 C516.0 553.0 516.0 553.0 696 553.0" marker-end="url(#data-arrow)"><title>scripts/data/package_dataset.py imports src/data/utils.py</title></path>
+<path class="edge" data-from="data-n3" data-to="data-n15" d="M336 553.0 C348.0 553.0 348.0 553.0 360 553.0" marker-end="url(#data-arrow)"><title>scripts/data/package_dataset.py imports src/data/validate.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n7" d="M336 677.0 C348.0 677.0 348.0 181.0 360 181.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/canonical.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n8" d="M336 677.0 C516.0 677.0 516.0 181.0 696 181.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/export_mot.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n9" d="M336 677.0 C516.0 677.0 516.0 305.0 696 305.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/export_yolo.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n11" d="M336 677.0 C348.0 677.0 348.0 305.0 360 305.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/parse_detrac.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n12" d="M336 677.0 C348.0 677.0 348.0 429.0 360 429.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/split.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n13" d="M336 677.0 C516.0 677.0 516.0 429.0 696 429.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/statistics.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n14" d="M336 677.0 C516.0 677.0 516.0 553.0 696 553.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/utils.py</title></path>
+<path class="edge" data-from="data-n4" data-to="data-n15" d="M336 677.0 C348.0 677.0 348.0 553.0 360 553.0" marker-end="url(#data-arrow)"><title>scripts/data/prepare_dataset.py imports src/data/validate.py</title></path>
+<path class="edge" data-from="data-n8" data-to="data-n14" d="M1008 181.0 C1025 181.0 1025 553.0 1008 553.0" marker-end="url(#data-arrow)"><title>src/data/export_mot.py imports src/data/utils.py</title></path>
+<path class="edge" data-from="data-n9" data-to="data-n14" d="M1008 305.0 C1025 305.0 1025 553.0 1008 553.0" marker-end="url(#data-arrow)"><title>src/data/export_yolo.py imports src/data/utils.py</title></path>
+<path class="edge" data-from="data-n15" data-to="data-n12" d="M672 553.0 C689 553.0 689 429.0 672 429.0" marker-end="url(#data-arrow)"><title>src/data/validate.py imports src/data/split.py</title></path>
+<path class="edge" data-from="data-n15" data-to="data-n14" d="M672 553.0 C684.0 553.0 684.0 553.0 696 553.0" marker-end="url(#data-arrow)"><title>src/data/validate.py imports src/data/utils.py</title></path>
+<g class="node" id="data-n0" data-path="scripts/data/archive_raw.py" data-search="scripts/data/archive_raw.py Backup raw và xác minh checksum Chỉ đóng gói raw sau khi inventory hợp lệ. Tạo TAR, sao chép tới thư mục backup, đọc lại để kiểm tra SHA256 rồi ghi manifest VERIFIED; không xóa raw. archive_raw" tabindex="0">
+<title>scripts/data/archive_raw.py
+Chỉ đóng gói raw sau khi inventory hợp lệ. Tạo TAR, sao chép tới thư mục backup, đọc lại để kiểm tra SHA256 rồi ghi manifest VERIFIED; không xóa raw.</title>
+<rect x="24" y="130" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="153" font-size="12.7" font-weight="600" fill="#0f172a">archive_raw.py</text>
+<text x="36" y="172" font-size="11" fill="#475569">scripts/data</text>
+<text class="file-summary" x="36" y="195" font-size="12" fill="#334155">Backup raw và xác minh checksum</text>
+</g>
+<g class="node" id="data-n1" data-path="scripts/data/create_subset.py" data-search="scripts/data/create_subset.py Tạo train subset tái lập bằng seed Chọn số ảnh train giới hạn bằng hash theo seed và lấy luân phiên các sequence. Sinh train list, YAML và manifest riêng, giữ nguyên val/test. create_subset" tabindex="0">
+<title>scripts/data/create_subset.py
+Chọn số ảnh train giới hạn bằng hash theo seed và lấy luân phiên các sequence. Sinh train list, YAML và manifest riêng, giữ nguyên val/test.</title>
+<rect x="24" y="254" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="277" font-size="12.7" font-weight="600" fill="#0f172a">create_subset.py</text>
+<text x="36" y="296" font-size="11" fill="#475569">scripts/data</text>
+<text class="file-summary" x="36" y="319" font-size="12" fill="#334155">Tạo train subset tái lập bằng seed</text>
+</g>
+<g class="node" id="data-n2" data-path="scripts/data/data_pipeline.py" data-search="scripts/data/data_pipeline.py CLI kiểm kê và chuẩn bị dataset Nhận lệnh inspect hoặc prepare; điều phối kiểm kê raw hoặc gọi prepare_dataset để tạo dataset. Đây là entry point chung cho data. build_parser main" tabindex="0">
+<title>scripts/data/data_pipeline.py
+Nhận lệnh inspect hoặc prepare; điều phối kiểm kê raw hoặc gọi prepare_dataset để tạo dataset. Đây là entry point chung cho data.</title>
+<rect x="24" y="378" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="401" font-size="12.7" font-weight="600" fill="#0f172a">data_pipeline.py</text>
+<text x="36" y="420" font-size="11" fill="#475569">scripts/data</text>
+<text class="file-summary" x="36" y="443" font-size="12" fill="#334155">CLI kiểm kê và chuẩn bị dataset</text>
+</g>
+<g class="node" id="data-n3" data-path="scripts/data/package_dataset.py" data-search="scripts/data/package_dataset.py Đóng gói các artifact dataset đã duyệt Kiểm tra validation và visual inspection, tùy chọn revalidate. Tạo TAR detection, tracking GT và metadata cùng manifest/checksum; dùng file partial để tránh nhầm output chưa hoàn tất. HashingWriter HashingWriter.__init__ HashingWriter.write HashingWriter.flush HashingWriter.tell HashingWriter.hexdigest _contents _archive_contents _write_archive _full_revalidation package main" tabindex="0">
+<title>scripts/data/package_dataset.py
+Kiểm tra validation và visual inspection, tùy chọn revalidate. Tạo TAR detection, tracking GT và metadata cùng manifest/checksum; dùng file partial để tránh nhầm output chưa hoàn tất.</title>
+<rect x="24" y="502" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="525" font-size="12.7" font-weight="600" fill="#0f172a">package_dataset.py</text>
+<text x="36" y="544" font-size="11" fill="#475569">scripts/data</text>
+<text class="file-summary" x="36" y="567" font-size="12" fill="#334155">Đóng gói các artifact dataset đã duyệt</text>
+</g>
+<g class="node" id="data-n4" data-path="scripts/data/prepare_dataset.py" data-search="scripts/data/prepare_dataset.py Dựng canonical, YOLO, MOT và metadata Đọc fixed splits/config, kiểm kê raw, parse XML, dựng canonical, xuất nhãn/ảnh YOLO và MOT, thống kê và validate. Hỗ trợ smoke và labels-only để tái tạo nhãn nhưng giữ ảnh đã export. exported_sources prepare" tabindex="0">
+<title>scripts/data/prepare_dataset.py
+Đọc fixed splits/config, kiểm kê raw, parse XML, dựng canonical, xuất nhãn/ảnh YOLO và MOT, thống kê và validate. Hỗ trợ smoke và labels-only để tái tạo nhãn nhưng giữ ảnh đã export.</title>
+<rect x="24" y="626" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="649" font-size="12.7" font-weight="600" fill="#0f172a">prepare_dataset.py</text>
+<text x="36" y="668" font-size="11" fill="#475569">scripts/data</text>
+<text class="file-summary" x="36" y="691" font-size="12" fill="#334155">Dựng canonical, YOLO, MOT và metadata</text>
+</g>
+<g class="node" id="data-n5" data-path="scripts/data/rebase_dataset.py" data-search="scripts/data/rebase_dataset.py Cập nhật path sau khi chuyển dataset Điều chỉnh đường dẫn gốc trong data.yaml của detection sau khi giải nén hoặc chuyển dataset sang local/Colab khác. rebase" tabindex="0">
+<title>scripts/data/rebase_dataset.py
+Điều chỉnh đường dẫn gốc trong data.yaml của detection sau khi giải nén hoặc chuyển dataset sang local/Colab khác.</title>
+<rect x="24" y="750" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="773" font-size="12.7" font-weight="600" fill="#0f172a">rebase_dataset.py</text>
+<text x="36" y="792" font-size="11" fill="#475569">scripts/data</text>
+<text class="file-summary" x="36" y="815" font-size="12" fill="#334155">Cập nhật path sau khi chuyển dataset</text>
+</g>
+<g class="node" id="data-n7" data-path="src/data/canonical.py" data-search="src/data/canonical.py Gộp và chuẩn hóa annotation nguồn Gộp các bảng sequence, chuyển tên loại xe sang class ID, kiểm tra class lạ, sắp xếp sequence/frame/track và ghi canonical/annotations.csv. build_canonical" tabindex="0">
+<title>src/data/canonical.py
+Gộp các bảng sequence, chuyển tên loại xe sang class ID, kiểm tra class lạ, sắp xếp sequence/frame/track và ghi canonical/annotations.csv.</title>
+<rect x="360" y="130" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="153" font-size="12.7" font-weight="600" fill="#0f172a">canonical.py</text>
+<text x="372" y="172" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="372" y="195" font-size="12" fill="#334155">Gộp và chuẩn hóa annotation nguồn</text>
+</g>
+<g class="node" id="data-n11" data-path="src/data/parse_detrac.py" data-search="src/data/parse_detrac.py Kiểm kê raw và parse annotation XML inspect_raw kiểm tra XML/ảnh và timeline; parse_detrac trích object, vùng ignore, region_overlap và metadata sequence/frame. Phân biệt thiếu ảnh với ảnh chưa có entry XML; giữ thuộc tính nguồn. parse_detrac inspect_raw" tabindex="0">
+<title>src/data/parse_detrac.py
+inspect_raw kiểm tra XML/ảnh và timeline; parse_detrac trích object, vùng ignore, region_overlap và metadata sequence/frame. Phân biệt thiếu ảnh với ảnh chưa có entry XML; giữ thuộc tính nguồn.</title>
+<rect x="360" y="254" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="277" font-size="12.7" font-weight="600" fill="#0f172a">parse_detrac.py</text>
+<text x="372" y="296" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="372" y="319" font-size="12" fill="#334155">Kiểm kê raw và parse annotation XML</text>
+</g>
+<g class="node" id="data-n12" data-path="src/data/split.py" data-search="src/data/split.py Đọc và kiểm tra sequence splits Đọc fixed split lists, kiểm tra membership không trùng giữa train/val/test. Có helper tạo split nhưng pipeline chuẩn bị hiện tại dùng các split đã chốt. create_splits validate_splits load_splits" tabindex="0">
+<title>src/data/split.py
+Đọc fixed split lists, kiểm tra membership không trùng giữa train/val/test. Có helper tạo split nhưng pipeline chuẩn bị hiện tại dùng các split đã chốt.</title>
+<rect x="360" y="378" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="401" font-size="12.7" font-weight="600" fill="#0f172a">split.py</text>
+<text x="372" y="420" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="372" y="443" font-size="12" fill="#334155">Đọc và kiểm tra sequence splits</text>
+</g>
+<g class="node" id="data-n15" data-path="src/data/validate.py" data-search="src/data/validate.py Validate canonical, ảnh và exports Kiểm tra tính nhất quán annotation, class, bbox, ảnh và timeline, sau đó đối chiếu nhãn/ảnh YOLO và MOT với canonical. Ghi validation report phục vụ nghiệm thu và đóng gói. validate_canonical validate_exports" tabindex="0">
+<title>src/data/validate.py
+Kiểm tra tính nhất quán annotation, class, bbox, ảnh và timeline, sau đó đối chiếu nhãn/ảnh YOLO và MOT với canonical. Ghi validation report phục vụ nghiệm thu và đóng gói.</title>
+<rect x="360" y="502" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="525" font-size="12.7" font-weight="600" fill="#0f172a">validate.py</text>
+<text x="372" y="544" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="372" y="567" font-size="12" fill="#334155">Validate canonical, ảnh và exports</text>
+</g>
+<g class="node" id="data-n8" data-path="src/data/export_mot.py" data-search="src/data/export_mot.py Xuất full timeline và MOT ground truth Giữ toàn bộ frame liên tục cho tracking, copy ảnh vào img1, xuất gt.txt và seqinfo.ini theo sequence. GT giữ bbox nguồn và class của UA-DETRAC. export_mot" tabindex="0">
+<title>src/data/export_mot.py
+Giữ toàn bộ frame liên tục cho tracking, copy ảnh vào img1, xuất gt.txt và seqinfo.ini theo sequence. GT giữ bbox nguồn và class của UA-DETRAC.</title>
+<rect x="696" y="130" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="708" y="153" font-size="12.7" font-weight="600" fill="#0f172a">export_mot.py</text>
+<text x="708" y="172" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="708" y="195" font-size="12" fill="#334155">Xuất full timeline và MOT ground truth</text>
+</g>
+<g class="node" id="data-n9" data-path="src/data/export_yolo.py" data-search="src/data/export_yolo.py Xuất Detection dataset định dạng YOLO Chỉ lấy frame được XML khai báo và phù hợp stride từng split. Copy ảnh, clip/chuẩn hóa bbox khi xuất nhãn YOLO, tạo train/val/test lists và data.yaml. Entry XML rỗng tạo nhãn rỗng. export_yolo" tabindex="0">
+<title>src/data/export_yolo.py
+Chỉ lấy frame được XML khai báo và phù hợp stride từng split. Copy ảnh, clip/chuẩn hóa bbox khi xuất nhãn YOLO, tạo train/val/test lists và data.yaml. Entry XML rỗng tạo nhãn rỗng.</title>
+<rect x="696" y="254" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="708" y="277" font-size="12.7" font-weight="600" fill="#0f172a">export_yolo.py</text>
+<text x="708" y="296" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="708" y="319" font-size="12" fill="#334155">Xuất Detection dataset định dạng YOLO</text>
+</g>
+<g class="node" id="data-n13" data-path="src/data/statistics.py" data-search="src/data/statistics.py Thống kê class, frame và track Tạo dataset_stats, class_distribution, objects_per_frame và track_lengths. Phân biệt số frame quan sát được, frame span và trajectory_length từ XML; tổng hợp speed, occlusion và truncation. generate_statistics" tabindex="0">
+<title>src/data/statistics.py
+Tạo dataset_stats, class_distribution, objects_per_frame và track_lengths. Phân biệt số frame quan sát được, frame span và trajectory_length từ XML; tổng hợp speed, occlusion và truncation.</title>
+<rect x="696" y="378" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="708" y="401" font-size="12.7" font-weight="600" fill="#0f172a">statistics.py</text>
+<text x="708" y="420" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="708" y="443" font-size="12" fill="#334155">Thống kê class, frame và track</text>
+</g>
+<g class="node" id="data-n14" data-path="src/data/utils.py" data-search="src/data/utils.py I/O, SHA256 và chuyển tọa độ bbox Các helper đọc YAML, ghi JSON/CSV, tính checksum, copy ảnh, clip bbox và chuyển xywh sang nhãn YOLO chuẩn hóa. Được tái dùng trong chuẩn bị và export dataset. read_yaml write_json sha256 write_csv copy_image xywh_to_yolo clip_xywh" tabindex="0">
+<title>src/data/utils.py
+Các helper đọc YAML, ghi JSON/CSV, tính checksum, copy ảnh, clip bbox và chuyển xywh sang nhãn YOLO chuẩn hóa. Được tái dùng trong chuẩn bị và export dataset.</title>
+<rect x="696" y="502" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="708" y="525" font-size="12.7" font-weight="600" fill="#0f172a">utils.py</text>
+<text x="708" y="544" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="708" y="567" font-size="12" fill="#334155">I/O, SHA256 và chuyển tọa độ bbox</text>
+</g>
+<g class="node" id="data-n6" data-path="src/data/__init__.py" data-search="src/data/__init__.py Khởi tạo Python package Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại." tabindex="0">
+<title>src/data/__init__.py
+Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại.</title>
+<rect x="1032" y="130" width="312" height="102" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="1044" y="153" font-size="12.7" font-weight="600" fill="#0f172a">__init__.py</text>
+<text x="1044" y="172" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="1044" y="195" font-size="12" fill="#334155">Khởi tạo Python package</text>
+</g>
+<g class="node" id="data-n10" data-path="src/data/ignore_regions.py" data-search="src/data/ignore_regions.py Lọc box theo union của vùng ignore Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp. filter_ignored_boxes" tabindex="0">
+<title>src/data/ignore_regions.py
+Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp.</title>
+<rect x="1032" y="254" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="277" font-size="12.7" font-weight="600" fill="#0f172a">ignore_regions.py</text>
+<text x="1044" y="296" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="1044" y="319" font-size="12" fill="#334155">Lọc box theo union của vùng ignore</text>
+</g>
+</svg></div></section>
+    <section id="tracking" aria-label="Tracking file map"><div class="canvas" aria-label="Vùng bản đồ Tracking"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2384 1162" role="img" aria-label="TRACKING / complete file import map">
+<defs><marker id="tracking-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7" fill="#64748b"/></marker></defs>
+<style>text{font-family:Segoe UI,Arial,sans-serif}.edge{fill:none;stroke:#94a3b8;stroke-width:1;opacity:.23}.node rect{stroke-width:1.3}.node{cursor:pointer}.node:focus rect{stroke:#111827;stroke-width:3}</style>
+<rect width="2384" height="1162" fill="#f8fafc"/>
+<text x="24" y="35" font-size="23" font-weight="700" fill="#0f172a">TRACKING / complete file import map</text>
+<text x="24" y="61" font-size="13" fill="#475569">Arrows = direct Python imports, NOT execution order. Blue = script; green = module; gray = package.</text>
+<text x="24" y="104" font-size="14" font-weight="700" fill="#334155">Camera proposal scripts</text>
+<text x="360" y="104" font-size="14" font-weight="700" fill="#334155">Camera / geometry modules</text>
+<text x="696" y="104" font-size="14" font-weight="700" fill="#334155">Entry points / QC / cache</text>
+<text x="1032" y="104" font-size="14" font-weight="700" fill="#334155">Tracking runtime</text>
+<text x="1368" y="104" font-size="14" font-weight="700" fill="#334155">Experiment orchestration</text>
+<text x="1704" y="104" font-size="14" font-weight="700" fill="#334155">Evaluation / error analysis</text>
+<text x="2040" y="104" font-size="14" font-weight="700" fill="#334155">Delivery / packages</text>
+<path class="edge" data-from="tracking-n0" data-to="tracking-n21" d="M2016 181.0 C2033 181.0 2033 677.0 2016 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/analyze_tracking_test.py imports src/analysis/tracking_cases.py</title></path>
+<path class="edge" data-from="tracking-n0" data-to="tracking-n24" d="M1704 181.0 C1524.0 181.0 1524.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/analyze_tracking_test.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n0" data-to="tracking-n26" d="M2016 181.0 C2033 181.0 2033 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/analyze_tracking_test.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n1" data-to="tracking-n20" d="M2016 305.0 C2033 305.0 2033 553.0 2016 553.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/audit_tracking_detections.py imports src/analysis/detection_audit.py</title></path>
+<path class="edge" data-from="tracking-n1" data-to="tracking-n26" d="M2016 305.0 C2033 305.0 2033 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/audit_tracking_detections.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n2" data-to="tracking-n21" d="M2016 429.0 C2033 429.0 2033 677.0 2016 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/audit_tracking_errors.py imports src/analysis/tracking_cases.py</title></path>
+<path class="edge" data-from="tracking-n2" data-to="tracking-n26" d="M2016 429.0 C2033 429.0 2033 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/audit_tracking_errors.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n3" data-to="tracking-n24" d="M1368 181.0 C1356.0 181.0 1356.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/compare_tracking_cmc.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n3" data-to="tracking-n26" d="M1680 181.0 C1692.0 181.0 1692.0 925.0 1704 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/compare_tracking_cmc.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n3" data-to="tracking-n32" d="M1368 181.0 C1356.0 181.0 1356.0 677.0 1344 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/compare_tracking_cmc.py imports src/tracking/runner.py</title></path>
+<path class="edge" data-from="tracking-n3" data-to="tracking-n34" d="M1680 181.0 C1692.0 181.0 1692.0 1049.0 1704 1049.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/compare_tracking_cmc.py imports src/tracking/subsets.py</title></path>
+<path class="edge" data-from="tracking-n4" data-to="tracking-n24" d="M2040 181.0 C1692.0 181.0 1692.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/export_tracking_bundle.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n4" data-to="tracking-n26" d="M2040 181.0 C2028.0 181.0 2028.0 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/export_tracking_bundle.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n5" data-to="tracking-n3" d="M1680 305.0 C1697 305.0 1697 181.0 1680 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/finalize_reviewed_tracking.py imports scripts/tracking/compare_tracking_cmc.py</title></path>
+<path class="edge" data-from="tracking-n5" data-to="tracking-n23" d="M1368 305.0 C1020.0 305.0 1020.0 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/finalize_reviewed_tracking.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n5" data-to="tracking-n24" d="M1368 305.0 C1356.0 305.0 1356.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/finalize_reviewed_tracking.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n5" data-to="tracking-n32" d="M1368 305.0 C1356.0 305.0 1356.0 677.0 1344 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/finalize_reviewed_tracking.py imports src/tracking/runner.py</title></path>
+<path class="edge" data-from="tracking-n5" data-to="tracking-n34" d="M1680 305.0 C1692.0 305.0 1692.0 1049.0 1704 1049.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/finalize_reviewed_tracking.py imports src/tracking/subsets.py</title></path>
+<path class="edge" data-from="tracking-n6" data-to="tracking-n23" d="M696 181.0 C684.0 181.0 684.0 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/inspect_tracking_geometry.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n6" data-to="tracking-n24" d="M1008 181.0 C1020.0 181.0 1020.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/inspect_tracking_geometry.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n6" data-to="tracking-n25" d="M1008 181.0 C1020.0 181.0 1020.0 305.0 1032 305.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/inspect_tracking_geometry.py imports src/tracking/detections.py</title></path>
+<path class="edge" data-from="tracking-n6" data-to="tracking-n27" d="M696 181.0 C684.0 181.0 684.0 305.0 672 305.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/inspect_tracking_geometry.py imports src/tracking/geometry.py</title></path>
+<path class="edge" data-from="tracking-n7" data-to="tracking-n24" d="M2040 305.0 C1692.0 305.0 1692.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/package_tracking_delivery.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n8" data-to="tracking-n23" d="M336 181.0 C348.0 181.0 348.0 181.0 360 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/prepare_test_cameras.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n8" data-to="tracking-n24" d="M336 181.0 C684.0 181.0 684.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/prepare_test_cameras.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n9" data-to="tracking-n24" d="M1008 305.0 C1020.0 305.0 1020.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/prepare_tracking_cmc_cache.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n9" data-to="tracking-n25" d="M1008 305.0 C1020.0 305.0 1020.0 305.0 1032 305.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/prepare_tracking_cmc_cache.py imports src/tracking/detections.py</title></path>
+<path class="edge" data-from="tracking-n9" data-to="tracking-n28" d="M1008 305.0 C1020.0 305.0 1020.0 429.0 1032 429.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/prepare_tracking_cmc_cache.py imports src/tracking/gmc.py</title></path>
+<path class="edge" data-from="tracking-n10" data-to="tracking-n23" d="M336 305.0 C348.0 305.0 348.0 181.0 360 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/propose_camera_homographies.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n10" data-to="tracking-n24" d="M336 305.0 C684.0 305.0 684.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/propose_camera_homographies.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n11" data-to="tracking-n23" d="M336 429.0 C348.0 429.0 348.0 181.0 360 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/propose_physical_homographies.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n11" data-to="tracking-n24" d="M336 429.0 C684.0 429.0 684.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/propose_physical_homographies.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n11" data-to="tracking-n30" d="M336 429.0 C348.0 429.0 348.0 429.0 360 429.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/propose_physical_homographies.py imports src/tracking/physical.py</title></path>
+<path class="edge" data-from="tracking-n12" data-to="tracking-n24" d="M1368 429.0 C1356.0 429.0 1356.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/refine_tracking.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n12" data-to="tracking-n26" d="M1680 429.0 C1692.0 429.0 1692.0 925.0 1704 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/refine_tracking.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n12" data-to="tracking-n32" d="M1368 429.0 C1356.0 429.0 1356.0 677.0 1344 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/refine_tracking.py imports src/tracking/runner.py</title></path>
+<path class="edge" data-from="tracking-n13" data-to="tracking-n24" d="M1368 553.0 C1356.0 553.0 1356.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/revalidate_tracking.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n13" data-to="tracking-n26" d="M1680 553.0 C1692.0 553.0 1692.0 925.0 1704 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/revalidate_tracking.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n13" data-to="tracking-n32" d="M1368 553.0 C1356.0 553.0 1356.0 677.0 1344 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/revalidate_tracking.py imports src/tracking/runner.py</title></path>
+<path class="edge" data-from="tracking-n14" data-to="tracking-n24" d="M1368 677.0 C1356.0 677.0 1356.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/run_tracking_test.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n14" data-to="tracking-n26" d="M1680 677.0 C1692.0 677.0 1692.0 925.0 1704 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/run_tracking_test.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n14" data-to="tracking-n32" d="M1368 677.0 C1356.0 677.0 1356.0 677.0 1344 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/run_tracking_test.py imports src/tracking/runner.py</title></path>
+<path class="edge" data-from="tracking-n14" data-to="tracking-n34" d="M1680 677.0 C1692.0 677.0 1692.0 1049.0 1704 1049.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/run_tracking_test.py imports src/tracking/subsets.py</title></path>
+<path class="edge" data-from="tracking-n16" data-to="tracking-n23" d="M696 553.0 C684.0 553.0 684.0 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/tracking_pipeline.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n16" data-to="tracking-n24" d="M1008 553.0 C1020.0 553.0 1020.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/tracking_pipeline.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n16" data-to="tracking-n25" d="M1008 553.0 C1020.0 553.0 1020.0 305.0 1032 305.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/tracking_pipeline.py imports src/tracking/detections.py</title></path>
+<path class="edge" data-from="tracking-n16" data-to="tracking-n26" d="M1008 553.0 C1356.0 553.0 1356.0 925.0 1704 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/tracking_pipeline.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n16" data-to="tracking-n32" d="M1008 553.0 C1020.0 553.0 1020.0 677.0 1032 677.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/tracking_pipeline.py imports src/tracking/runner.py</title></path>
+<path class="edge" data-from="tracking-n16" data-to="tracking-n36" d="M1008 553.0 C1188.0 553.0 1188.0 801.0 1368 801.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/tracking_pipeline.py imports src/tracking/tuning.py</title></path>
+<path class="edge" data-from="tracking-n17" data-to="tracking-n24" d="M2040 429.0 C1692.0 429.0 1692.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/verify_tracking_bundle.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n17" data-to="tracking-n26" d="M2040 429.0 C2028.0 429.0 2028.0 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/verify_tracking_bundle.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n18" data-to="tracking-n23" d="M696 677.0 C684.0 677.0 684.0 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/warm_tracking_cache.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n18" data-to="tracking-n24" d="M1008 677.0 C1020.0 677.0 1020.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/warm_tracking_cache.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n18" data-to="tracking-n25" d="M1008 677.0 C1020.0 677.0 1020.0 305.0 1032 305.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/warm_tracking_cache.py imports src/tracking/detections.py</title></path>
+<path class="edge" data-from="tracking-n18" data-to="tracking-n28" d="M1008 677.0 C1020.0 677.0 1020.0 429.0 1032 429.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/warm_tracking_cache.py imports src/tracking/gmc.py</title></path>
+<path class="edge" data-from="tracking-n18" data-to="tracking-n33" d="M1008 677.0 C1020.0 677.0 1020.0 801.0 1032 801.0" marker-end="url(#tracking-arrow)"><title>scripts/tracking/warm_tracking_cache.py imports src/tracking/stabilize.py</title></path>
+<path class="edge" data-from="tracking-n20" data-to="tracking-n26" d="M2016 553.0 C2033 553.0 2033 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>src/analysis/detection_audit.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n21" data-to="tracking-n37" d="M2016 677.0 C2033 677.0 2033 801.0 2016 801.0" marker-end="url(#tracking-arrow)"><title>src/analysis/tracking_cases.py imports src/data/ignore_regions.py</title></path>
+<path class="edge" data-from="tracking-n21" data-to="tracking-n24" d="M1704 677.0 C1524.0 677.0 1524.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/analysis/tracking_cases.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n21" data-to="tracking-n26" d="M2016 677.0 C2033 677.0 2033 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>src/analysis/tracking_cases.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n23" data-to="tracking-n24" d="M672 181.0 C852.0 181.0 852.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/calibration.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n25" data-to="tracking-n24" d="M1344 305.0 C1361 305.0 1361 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/detections.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n26" data-to="tracking-n37" d="M2016 925.0 C2033 925.0 2033 801.0 2016 801.0" marker-end="url(#tracking-arrow)"><title>src/tracking/evaluation.py imports src/data/ignore_regions.py</title></path>
+<path class="edge" data-from="tracking-n26" data-to="tracking-n24" d="M1704 925.0 C1524.0 925.0 1524.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/evaluation.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n27" data-to="tracking-n25" d="M672 305.0 C852.0 305.0 852.0 305.0 1032 305.0" marker-end="url(#tracking-arrow)"><title>src/tracking/geometry.py imports src/tracking/detections.py</title></path>
+<path class="edge" data-from="tracking-n28" data-to="tracking-n24" d="M1344 429.0 C1361 429.0 1361 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/gmc.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n31" data-to="tracking-n23" d="M672 553.0 C689 553.0 689 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/review.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n31" data-to="tracking-n24" d="M672 553.0 C852.0 553.0 852.0 181.0 1032 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/review.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n32" data-to="tracking-n23" d="M1032 677.0 C852.0 677.0 852.0 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/runner.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n32" data-to="tracking-n24" d="M1344 677.0 C1361 677.0 1361 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/runner.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n32" data-to="tracking-n25" d="M1344 677.0 C1361 677.0 1361 305.0 1344 305.0" marker-end="url(#tracking-arrow)"><title>src/tracking/runner.py imports src/tracking/detections.py</title></path>
+<path class="edge" data-from="tracking-n32" data-to="tracking-n28" d="M1344 677.0 C1361 677.0 1361 429.0 1344 429.0" marker-end="url(#tracking-arrow)"><title>src/tracking/runner.py imports src/tracking/gmc.py</title></path>
+<path class="edge" data-from="tracking-n32" data-to="tracking-n29" d="M1344 677.0 C1361 677.0 1361 553.0 1344 553.0" marker-end="url(#tracking-arrow)"><title>src/tracking/runner.py imports src/tracking/lifecycle.py</title></path>
+<path class="edge" data-from="tracking-n32" data-to="tracking-n33" d="M1344 677.0 C1361 677.0 1361 801.0 1344 801.0" marker-end="url(#tracking-arrow)"><title>src/tracking/runner.py imports src/tracking/stabilize.py</title></path>
+<path class="edge" data-from="tracking-n32" data-to="tracking-n35" d="M1344 677.0 C1361 677.0 1361 925.0 1344 925.0" marker-end="url(#tracking-arrow)"><title>src/tracking/runner.py imports src/tracking/trace.py</title></path>
+<path class="edge" data-from="tracking-n33" data-to="tracking-n23" d="M1032 801.0 C852.0 801.0 852.0 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/stabilize.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n33" data-to="tracking-n24" d="M1344 801.0 C1361 801.0 1361 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/stabilize.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n33" data-to="tracking-n25" d="M1344 801.0 C1361 801.0 1361 305.0 1344 305.0" marker-end="url(#tracking-arrow)"><title>src/tracking/stabilize.py imports src/tracking/detections.py</title></path>
+<path class="edge" data-from="tracking-n33" data-to="tracking-n28" d="M1344 801.0 C1361 801.0 1361 429.0 1344 429.0" marker-end="url(#tracking-arrow)"><title>src/tracking/stabilize.py imports src/tracking/gmc.py</title></path>
+<path class="edge" data-from="tracking-n34" data-to="tracking-n24" d="M1704 1049.0 C1524.0 1049.0 1524.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/subsets.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n34" data-to="tracking-n26" d="M2016 1049.0 C2033 1049.0 2033 925.0 2016 925.0" marker-end="url(#tracking-arrow)"><title>src/tracking/subsets.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n36" data-to="tracking-n23" d="M1368 801.0 C1020.0 801.0 1020.0 181.0 672 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/tuning.py imports src/tracking/calibration.py</title></path>
+<path class="edge" data-from="tracking-n36" data-to="tracking-n24" d="M1368 801.0 C1356.0 801.0 1356.0 181.0 1344 181.0" marker-end="url(#tracking-arrow)"><title>src/tracking/tuning.py imports src/tracking/common.py</title></path>
+<path class="edge" data-from="tracking-n36" data-to="tracking-n26" d="M1680 801.0 C1692.0 801.0 1692.0 925.0 1704 925.0" marker-end="url(#tracking-arrow)"><title>src/tracking/tuning.py imports src/tracking/evaluation.py</title></path>
+<path class="edge" data-from="tracking-n36" data-to="tracking-n32" d="M1368 801.0 C1356.0 801.0 1356.0 677.0 1344 677.0" marker-end="url(#tracking-arrow)"><title>src/tracking/tuning.py imports src/tracking/runner.py</title></path>
+<g class="node" id="tracking-n8" data-path="scripts/tracking/prepare_test_cameras.py" data-search="scripts/tracking/prepare_test_cameras.py Tạo draft cho camera test còn thiếu Đọc test_camera_drafts config và tạo proposal H cho test sequences chưa reviewed. Giữ camera đã reviewed, xuất preview/registry/provenance và để trạng thái draft cần review. main" tabindex="0">
+<title>scripts/tracking/prepare_test_cameras.py
+Đọc test_camera_drafts config và tạo proposal H cho test sequences chưa reviewed. Giữ camera đã reviewed, xuất preview/registry/provenance và để trạng thái draft cần review.</title>
+<rect x="24" y="130" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="153" font-size="12.7" font-weight="600" fill="#0f172a">prepare_test_cameras.py</text>
+<text x="36" y="172" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="36" y="195" font-size="12" fill="#334155">Tạo draft cho camera test còn thiếu</text>
+</g>
+<g class="node" id="tracking-n10" data-path="scripts/tracking/propose_camera_homographies.py" data-search="scripts/tracking/propose_camera_homographies.py Tạo H proposals từ camera specification Đọc mốc/kích thước trong camera proposal config, fit homography, tạo registry proposal, preview/contact sheet và trang review. Proposal cần người dùng xác nhận. propose" tabindex="0">
+<title>scripts/tracking/propose_camera_homographies.py
+Đọc mốc/kích thước trong camera proposal config, fit homography, tạo registry proposal, preview/contact sheet và trang review. Proposal cần người dùng xác nhận.</title>
+<rect x="24" y="254" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="277" font-size="12.7" font-weight="600" fill="#0f172a">propose_camera_homographies.py</text>
+<text x="36" y="296" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="36" y="319" font-size="12" fill="#334155">Tạo H proposals từ camera specification</text>
+</g>
+<g class="node" id="tracking-n11" data-path="scripts/tracking/propose_physical_homographies.py" data-search="scripts/tracking/propose_physical_homographies.py Tạo và duyệt physical camera proposals Command propose dùng physical.py để fit camera từ điểm/đường và detection car, xuất ma trận, comparison, quality summary và input lock. Command approve lưu các sequence được người dùng duyệt qua calibration API. _far_ratios _fit _record _overlay propose approve main" tabindex="0">
+<title>scripts/tracking/propose_physical_homographies.py
+Command propose dùng physical.py để fit camera từ điểm/đường và detection car, xuất ma trận, comparison, quality summary và input lock. Command approve lưu các sequence được người dùng duyệt qua calibration API.</title>
+<rect x="24" y="378" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="36" y="401" font-size="12.7" font-weight="600" fill="#0f172a">propose_physical_homographies.py</text>
+<text x="36" y="420" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="36" y="443" font-size="12" fill="#334155">Tạo và duyệt physical camera proposals</text>
+</g>
+<g class="node" id="tracking-n23" data-path="src/tracking/calibration.py" data-search="src/tracking/calibration.py Fit H/KRT, quản lý camera và review Fit homography hoặc KRT, tạo preview/contact sheet, lưu registry/group/override. Resolve camera theo sequence rồi group đã xác nhận, kiểm tra ma trận/đơn vị/review hash và xuất KRT TXT. _review_hash read_registry _matrix project_points _rectangle fit_homography focal_from_vanishing_lines fit_krt adjust_krt validate_calibration_record resolve_calibration save_calibration save_group_calibration confirm_camera_group export_krt reference_images frame_number prepare_registry create_calibration_previews" tabindex="0">
+<title>src/tracking/calibration.py
+Fit homography hoặc KRT, tạo preview/contact sheet, lưu registry/group/override. Resolve camera theo sequence rồi group đã xác nhận, kiểm tra ma trận/đơn vị/review hash và xuất KRT TXT.</title>
+<rect x="360" y="130" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="153" font-size="12.7" font-weight="600" fill="#0f172a">calibration.py</text>
+<text x="372" y="172" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="372" y="195" font-size="12" fill="#334155">Fit H/KRT, quản lý camera và review</text>
+</g>
+<g class="node" id="tracking-n27" data-path="src/tracking/geometry.py" data-search="src/tracking/geometry.py QC horizon, covariance và click noise Kiểm tra hình học trên detections: khoảng cách có dấu tới horizon, covariance R sau mapping, quad và độ nhạy khi perturb bốn điểm. Chỉ tạo cảnh báo; không sửa camera, không dùng GT. horizon_distance sensitivity inspect_geometry" tabindex="0">
+<title>src/tracking/geometry.py
+Kiểm tra hình học trên detections: khoảng cách có dấu tới horizon, covariance R sau mapping, quad và độ nhạy khi perturb bốn điểm. Chỉ tạo cảnh báo; không sửa camera, không dùng GT.</title>
+<rect x="360" y="254" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="277" font-size="12.7" font-weight="600" fill="#0f172a">geometry.py</text>
+<text x="372" y="296" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="372" y="319" font-size="12" fill="#334155">QC horizon, covariance và click noise</text>
+</g>
+<g class="node" id="tracking-n30" data-path="src/tracking/physical.py" data-search="src/tracking/physical.py Fit camera vật lý và chọn focal Dựng K/R/T và A có ràng buộc camera, scan focal, fit pose từ mốc/đường, kiểm tra depth/horizon và độ ổn định kích thước xe. Tạo đánh giá sensitivity phục vụ proposal; không tự review hay chạy tracker. camera ground_to_image pose_from_matrix residuals car_boxes _bottom_widths size_quality _size_residuals size_cells scan_focal select_focal click_sensitivity" tabindex="0">
+<title>src/tracking/physical.py
+Dựng K/R/T và A có ràng buộc camera, scan focal, fit pose từ mốc/đường, kiểm tra depth/horizon và độ ổn định kích thước xe. Tạo đánh giá sensitivity phục vụ proposal; không tự review hay chạy tracker.</title>
+<rect x="360" y="378" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="401" font-size="12.7" font-weight="600" fill="#0f172a">physical.py</text>
+<text x="372" y="420" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="372" y="443" font-size="12" fill="#334155">Fit camera vật lý và chọn focal</text>
+</g>
+<g class="node" id="tracking-n31" data-path="src/tracking/review.py" data-search="src/tracking/review.py Widget chọn điểm và review calibration Giao diện notebook để chọn điểm mặt đường, nhập prior kích thước, fit H/KRT, điều chỉnh pose, xem preview và lưu review cho sequence hoặc camera group. calibration_widget" tabindex="0">
+<title>src/tracking/review.py
+Giao diện notebook để chọn điểm mặt đường, nhập prior kích thước, fit H/KRT, điều chỉnh pose, xem preview và lưu review cho sequence hoặc camera group.</title>
+<rect x="360" y="502" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="372" y="525" font-size="12.7" font-weight="600" fill="#0f172a">review.py</text>
+<text x="372" y="544" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="372" y="567" font-size="12" fill="#334155">Widget chọn điểm và review calibration</text>
+</g>
+<g class="node" id="tracking-n6" data-path="scripts/tracking/inspect_tracking_geometry.py" data-search="scripts/tracking/inspect_tracking_geometry.py CLI kiểm tra geometry trên detections Snapshot registry một lần, normalize/filter detections theo conf và gọi geometry.inspect_geometry. Ghi summary, risky detections, source/code hashes và phát hiện input thay đổi; không cần ảnh/GT. main" tabindex="0">
+<title>scripts/tracking/inspect_tracking_geometry.py
+Snapshot registry một lần, normalize/filter detections theo conf và gọi geometry.inspect_geometry. Ghi summary, risky detections, source/code hashes và phát hiện input thay đổi; không cần ảnh/GT.</title>
+<rect x="696" y="130" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="708" y="153" font-size="12.7" font-weight="600" fill="#0f172a">inspect_tracking_geometry.py</text>
+<text x="708" y="172" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="708" y="195" font-size="12" fill="#334155">CLI kiểm tra geometry trên detections</text>
+</g>
+<g class="node" id="tracking-n9" data-path="scripts/tracking/prepare_tracking_cmc_cache.py" data-search="scripts/tracking/prepare_tracking_cmc_cache.py Chuẩn bị test CMC cache cho thí nghiệm V3 Helper lịch sử: chỉ tính cache cho đủ 40 test sequences sau khi val selection xác nhận CMC thắng. Ghi preparation lock và chạy các sequence song song. prepare_sequence main" tabindex="0">
+<title>scripts/tracking/prepare_tracking_cmc_cache.py
+Helper lịch sử: chỉ tính cache cho đủ 40 test sequences sau khi val selection xác nhận CMC thắng. Ghi preparation lock và chạy các sequence song song.</title>
+<rect x="696" y="254" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="708" y="277" font-size="12.7" font-weight="600" fill="#0f172a">prepare_tracking_cmc_cache.py</text>
+<text x="708" y="296" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="708" y="319" font-size="12" fill="#334155">Chuẩn bị test CMC cache cho thí nghiệm V3</text>
+</g>
+<g class="node" id="tracking-n15" data-path="scripts/tracking/setup_ucmc.py" data-search="scripts/tracking/setup_ucmc.py Khởi tạo upstream và compatibility patch Khởi tạo pinned UCMCTrack submodule nếu cần và kiểm tra/áp dụng patches/ucmc_compat.patch. Phát hiện patch đã áp dụng để không áp dụng lặp. main" tabindex="0">
+<title>scripts/tracking/setup_ucmc.py
+Khởi tạo pinned UCMCTrack submodule nếu cần và kiểm tra/áp dụng patches/ucmc_compat.patch. Phát hiện patch đã áp dụng để không áp dụng lặp.</title>
+<rect x="696" y="378" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="708" y="401" font-size="12.7" font-weight="600" fill="#0f172a">setup_ucmc.py</text>
+<text x="708" y="420" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="708" y="443" font-size="12" fill="#334155">Khởi tạo upstream và compatibility patch</text>
+</g>
+<g class="node" id="tracking-n16" data-path="scripts/tracking/tracking_pipeline.py" data-search="scripts/tracking/tracking_pipeline.py CLI camera, adapter, run, eval và tune Entry point các command prepare-camera/status/adapt/run/evaluate/smoke/tune/confirm-val và aliases. Tune trên Tune-8, xác nhận Hold-out-4 sau khi khóa cấu hình; hỗ trợ tqdm notebook. Không chạy lại YOLO. main ProgressHandler ProgressHandler.__init__ ProgressHandler.emit ProgressHandler.close" tabindex="0">
+<title>scripts/tracking/tracking_pipeline.py
+Entry point các command prepare-camera/status/adapt/run/evaluate/smoke/tune/confirm-val và aliases. Tune trên Tune-8, xác nhận Hold-out-4 sau khi khóa cấu hình; hỗ trợ tqdm notebook. Không chạy lại YOLO.</title>
+<rect x="696" y="502" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="708" y="525" font-size="12.7" font-weight="600" fill="#0f172a">tracking_pipeline.py</text>
+<text x="708" y="544" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="708" y="567" font-size="12" fill="#334155">CLI camera, adapter, run, eval và tune</text>
+</g>
+<g class="node" id="tracking-n18" data-path="scripts/tracking/warm_tracking_cache.py" data-search="scripts/tracking/warm_tracking_cache.py Prewarm detection và CMC cache song song Chọn sequence theo split và tính trước các cache dùng chung với runner theo run root, giảm thời gian chờ ở tracking run. Tái dùng cùng adapter và GMC loader. warm main" tabindex="0">
+<title>scripts/tracking/warm_tracking_cache.py
+Chọn sequence theo split và tính trước các cache dùng chung với runner theo run root, giảm thời gian chờ ở tracking run. Tái dùng cùng adapter và GMC loader.</title>
+<rect x="696" y="626" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="708" y="649" font-size="12.7" font-weight="600" fill="#0f172a">warm_tracking_cache.py</text>
+<text x="708" y="668" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="708" y="691" font-size="12" fill="#334155">Prewarm detection và CMC cache song song</text>
+</g>
+<g class="node" id="tracking-n24" data-path="src/tracking/common.py" data-search="src/tracking/common.py Config, path và provenance dùng chung Khai báo baseline/class map, đọc timeline metadata, validate config, tìm ảnh/CSV, ghi JSON atomic và tạo checksum/fingerprint/môi trường. Là nền chung để run và cache tái lập được. environment_versions sha256_file fingerprint image_fingerprint write_json read_sequences resolve_config find_sequence_images find_detection_csv" tabindex="0">
+<title>src/tracking/common.py
+Khai báo baseline/class map, đọc timeline metadata, validate config, tìm ảnh/CSV, ghi JSON atomic và tạo checksum/fingerprint/môi trường. Là nền chung để run và cache tái lập được.</title>
+<rect x="1032" y="130" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="153" font-size="12.7" font-weight="600" fill="#0f172a">common.py</text>
+<text x="1044" y="172" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1044" y="195" font-size="12" fill="#334155">Config, path và provenance dùng chung</text>
+</g>
+<g class="node" id="tracking-n25" data-path="src/tracking/detections.py" data-search="src/tracking/detections.py Adapter detections và mapping xuống ground Validate CSV, chuyển xyxy sang xywh, tạo det_id ổn định, cache và index theo frame. GroundMapper chiếu đáy giữa bbox qua H, truyền covariance bằng Jacobian và hỗ trợ boundary noise/horizon margin theo config. normalize_detections load_cached_detections detections_by_frame write_mot_detections GroundMapper GroundMapper.__init__ GroundMapper.horizon_distance GroundMapper.uv2xy GroundMapper.xy2uv GroundMapper.mapto" tabindex="0">
+<title>src/tracking/detections.py
+Validate CSV, chuyển xyxy sang xywh, tạo det_id ổn định, cache và index theo frame. GroundMapper chiếu đáy giữa bbox qua H, truyền covariance bằng Jacobian và hỗ trợ boundary noise/horizon margin theo config.</title>
+<rect x="1032" y="254" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="277" font-size="12.7" font-weight="600" fill="#0f172a">detections.py</text>
+<text x="1044" y="296" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1044" y="319" font-size="12" fill="#334155">Adapter detections và mapping xuống ground</text>
+</g>
+<g class="node" id="tracking-n28" data-path="src/tracking/gmc.py" data-search="src/tracking/gmc.py Ước lượng chuyển động nền và cache CMC Mask vùng xe, dùng sparse optical flow và RANSAC để ước lượng affine previous→current. Cache theo input/code; frame ước lượng thất bại dùng identity và ghi log. foreground_mask estimate_affine load_or_estimate_gmc" tabindex="0">
+<title>src/tracking/gmc.py
+Mask vùng xe, dùng sparse optical flow và RANSAC để ước lượng affine previous→current. Cache theo input/code; frame ước lượng thất bại dùng identity và ghi log.</title>
+<rect x="1032" y="378" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="401" font-size="12.7" font-weight="600" fill="#0f172a">gmc.py</text>
+<text x="1044" y="420" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1044" y="443" font-size="12" fill="#334155">Ước lượng chuyển động nền và cache CMC</text>
+</g>
+<g class="node" id="tracking-n29" data-path="src/tracking/lifecycle.py" data-search="src/tracking/lifecycle.py Wrapper cập nhật và hết hạn track Gọi update của upstream. Khi fix_coasting bật, sửa chuyển trạng thái và expiry của confirmed track không được gán detection, kể cả trường hợp association low-score không có cặp. update_tracker" tabindex="0">
+<title>src/tracking/lifecycle.py
+Gọi update của upstream. Khi fix_coasting bật, sửa chuyển trạng thái và expiry của confirmed track không được gán detection, kể cả trường hợp association low-score không có cặp.</title>
+<rect x="1032" y="502" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="525" font-size="12.7" font-weight="600" fill="#0f172a">lifecycle.py</text>
+<text x="1044" y="544" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1044" y="567" font-size="12" fill="#334155">Wrapper cập nhật và hết hạn track</text>
+</g>
+<g class="node" id="tracking-n32" data-path="src/tracking/runner.py" data-search="src/tracking/runner.py Chạy UCMC trên toàn timeline sequence Preflight input/camera/config, quản lý provenance/resume và cache, map detections và gọi tracker/Kalman upstream từng frame. Điều phối class modes, CMC và các tùy chọn, HP/interpolation/trace, rồi xuất tracks, MOT, preview và reports. _upstream _Provider _Provider.__init__ _Provider.cmc interpolate_tracks _preview run_tracking" tabindex="0">
+<title>src/tracking/runner.py
+Preflight input/camera/config, quản lý provenance/resume và cache, map detections và gọi tracker/Kalman upstream từng frame. Điều phối class modes, CMC và các tùy chọn, HP/interpolation/trace, rồi xuất tracks, MOT, preview và reports.</title>
+<rect x="1032" y="626" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="649" font-size="12.7" font-weight="600" fill="#0f172a">runner.py</text>
+<text x="1044" y="668" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1044" y="691" font-size="12" fill="#334155">Chạy UCMC trên toàn timeline sequence</text>
+</g>
+<g class="node" id="tracking-n33" data-path="src/tracking/stabilize.py" data-search="src/tracking/stabilize.py Đăng ký frame về ảnh calibration gốc Ước lượng và cache homography frame→reference bằng SIFT nền/RANSAC tại keyframe; nối CMC giữa các keyframe và giữ ước lượng khi fit bị từ chối. Tạo GroundMapper theo từng frame từ ma trận đăng ký và camera gốc. reference_of frame_mapper _features register estimate_stabilization load_or_estimate_stabilization stabilize_sequence" tabindex="0">
+<title>src/tracking/stabilize.py
+Ước lượng và cache homography frame→reference bằng SIFT nền/RANSAC tại keyframe; nối CMC giữa các keyframe và giữ ước lượng khi fit bị từ chối. Tạo GroundMapper theo từng frame từ ma trận đăng ký và camera gốc.</title>
+<rect x="1032" y="750" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="773" font-size="12.7" font-weight="600" fill="#0f172a">stabilize.py</text>
+<text x="1044" y="792" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1044" y="815" font-size="12" fill="#334155">Đăng ký frame về ảnh calibration gốc</text>
+</g>
+<g class="node" id="tracking-n35" data-path="src/tracking/trace.py" data-search="src/tracking/trace.py Quan sát association cost tại runtime Ghi các cost thực được upstream gọi, Mahalanobis/logdet, stage/gate, innovation, covariance và assignment. Giữ nguyên cost trả về và phục hồi method sau khi kết thúc window hoặc gặp lỗi. capture_costs" tabindex="0">
+<title>src/tracking/trace.py
+Ghi các cost thực được upstream gọi, Mahalanobis/logdet, stage/gate, innovation, covariance và assignment. Giữ nguyên cost trả về và phục hồi method sau khi kết thúc window hoặc gặp lỗi.</title>
+<rect x="1032" y="874" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1044" y="897" font-size="12.7" font-weight="600" fill="#0f172a">trace.py</text>
+<text x="1044" y="916" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1044" y="939" font-size="12" fill="#334155">Quan sát association cost tại runtime</text>
+</g>
+<g class="node" id="tracking-n3" data-path="scripts/tracking/compare_tracking_cmc.py" data-search="scripts/tracking/compare_tracking_cmc.py So V3, CMC và upstream control Chạy so sánh CMC trên val, khóa lựa chọn trước test và đối chiếu run/metrics có checksum. Tổng hợp per-sequence, camera groups và difficulty subsets. read_json upstream_config rank verified_result compare_sequences main" tabindex="0">
+<title>scripts/tracking/compare_tracking_cmc.py
+Chạy so sánh CMC trên val, khóa lựa chọn trước test và đối chiếu run/metrics có checksum. Tổng hợp per-sequence, camera groups và difficulty subsets.</title>
+<rect x="1368" y="130" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1380" y="153" font-size="12.7" font-weight="600" fill="#0f172a">compare_tracking_cmc.py</text>
+<text x="1380" y="172" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1380" y="195" font-size="12" fill="#334155">So V3, CMC và upstream control</text>
+</g>
+<g class="node" id="tracking-n5" data-path="scripts/tracking/finalize_reviewed_tracking.py" data-search="scripts/tracking/finalize_reviewed_tracking.py Val-select rồi test với reviewed snapshot Kiểm tra đủ 100 camera reviewed và fixed splits, khóa experiment context. So các candidate trên val rồi chạy test bằng config đã chọn; tái dùng helper từ compare_tracking_cmc. candidate_configs lock_json evaluate_trial main" tabindex="0">
+<title>scripts/tracking/finalize_reviewed_tracking.py
+Kiểm tra đủ 100 camera reviewed và fixed splits, khóa experiment context. So các candidate trên val rồi chạy test bằng config đã chọn; tái dùng helper từ compare_tracking_cmc.</title>
+<rect x="1368" y="254" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1380" y="277" font-size="12.7" font-weight="600" fill="#0f172a">finalize_reviewed_tracking.py</text>
+<text x="1380" y="296" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1380" y="319" font-size="12" fill="#334155">Val-select rồi test với reviewed snapshot</text>
+</g>
+<g class="node" id="tracking-n12" data-path="scripts/tracking/refine_tracking.py" data-search="scripts/tracking/refine_tracking.py Chạy thí nghiệm refinement V3 trên val Harness hữu hạn cho các biến thể refinement V3; tái lập control, chạy/evaluate toàn val, khóa input/checksums và lưu trials/leaderboard/best config. main finalize" tabindex="0">
+<title>scripts/tracking/refine_tracking.py
+Harness hữu hạn cho các biến thể refinement V3; tái lập control, chạy/evaluate toàn val, khóa input/checksums và lưu trials/leaderboard/best config.</title>
+<rect x="1368" y="378" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1380" y="401" font-size="12.7" font-weight="600" fill="#0f172a">refine_tracking.py</text>
+<text x="1380" y="420" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1380" y="443" font-size="12" fill="#334155">Chạy thí nghiệm refinement V3 trên val</text>
+</g>
+<g class="node" id="tracking-n13" data-path="scripts/tracking/revalidate_tracking.py" data-search="scripts/tracking/revalidate_tracking.py Chấm lại trials và follow-up V2 Re-evaluate saved trials với protocol hiện tại, chạy các follow-up/reproduction được định nghĩa và tổng hợp leaderboard/best config cho workflow V2. score_trial main finalize" tabindex="0">
+<title>scripts/tracking/revalidate_tracking.py
+Re-evaluate saved trials với protocol hiện tại, chạy các follow-up/reproduction được định nghĩa và tổng hợp leaderboard/best config cho workflow V2.</title>
+<rect x="1368" y="502" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1380" y="525" font-size="12.7" font-weight="600" fill="#0f172a">revalidate_tracking.py</text>
+<text x="1380" y="544" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1380" y="567" font-size="12" fill="#334155">Chấm lại trials và follow-up V2</text>
+</g>
+<g class="node" id="tracking-n14" data-path="scripts/tracking/run_tracking_test.py" data-search="scripts/tracking/run_tracking_test.py Chạy test bằng cấu hình chọn trên val Đọc cấu hình val-selected, khóa selection/input/protocol rồi chạy tracking và evaluation trên test. Xuất completion và thống kê các nhóm difficulty. main" tabindex="0">
+<title>scripts/tracking/run_tracking_test.py
+Đọc cấu hình val-selected, khóa selection/input/protocol rồi chạy tracking và evaluation trên test. Xuất completion và thống kê các nhóm difficulty.</title>
+<rect x="1368" y="626" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1380" y="649" font-size="12.7" font-weight="600" fill="#0f172a">run_tracking_test.py</text>
+<text x="1380" y="668" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1380" y="691" font-size="12" fill="#334155">Chạy test bằng cấu hình chọn trên val</text>
+</g>
+<g class="node" id="tracking-n36" data-path="src/tracking/tuning.py" data-search="src/tracking/tuning.py Smoke H/KRT, Tune-8 và Hold-out-4 So homography/KRT trên ba val sequences cố định. Tune tối đa 15 slot trên Tune-8 với E10, khóa winner rồi xác nhận baseline/winner trên Hold-out-4. Quản lý provenance, cache và chọn theo HOTA tổng hợp TrackEval, IDF1, IDS, runtime. _val validation_groups _inputs _code _preflight _start _rank _trial run_smoke tune confirm_validation" tabindex="0">
+<title>src/tracking/tuning.py
+So homography/KRT trên ba val sequences cố định. Tune tối đa 15 slot trên Tune-8 với E10, khóa winner rồi xác nhận baseline/winner trên Hold-out-4. Quản lý provenance, cache và chọn theo HOTA tổng hợp TrackEval, IDF1, IDS, runtime.</title>
+<rect x="1368" y="750" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1380" y="773" font-size="12.7" font-weight="600" fill="#0f172a">tuning.py</text>
+<text x="1380" y="792" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1380" y="815" font-size="12" fill="#334155">Smoke H/KRT, Tune-8 và Hold-out-4</text>
+</g>
+<g class="node" id="tracking-n0" data-path="scripts/tracking/analyze_tracking_test.py" data-search="scripts/tracking/analyze_tracking_test.py Tổng hợp và vẽ các error cases trên test Xếp hạng cửa sổ/case, tổng hợp border FP, class/size FN, IDS và difficulty statistics. Vẽ các frame/figure và bảng dùng cho báo cáo lỗi test. main" tabindex="0">
+<title>scripts/tracking/analyze_tracking_test.py
+Xếp hạng cửa sổ/case, tổng hợp border FP, class/size FN, IDS và difficulty statistics. Vẽ các frame/figure và bảng dùng cho báo cáo lỗi test.</title>
+<rect x="1704" y="130" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1716" y="153" font-size="12.7" font-weight="600" fill="#0f172a">analyze_tracking_test.py</text>
+<text x="1716" y="172" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1716" y="195" font-size="12" fill="#334155">Tổng hợp và vẽ các error cases trên test</text>
+</g>
+<g class="node" id="tracking-n1" data-path="scripts/tracking/audit_tracking_detections.py" data-search="scripts/tracking/audit_tracking_detections.py Xuất detector audit theo sequence/split Nạp canonical GT, annotation timeline, ignore regions và detector CSV, gọi detection_audit.audit_sequence rồi xuất bảng chẩn đoán detector. main" tabindex="0">
+<title>scripts/tracking/audit_tracking_detections.py
+Nạp canonical GT, annotation timeline, ignore regions và detector CSV, gọi detection_audit.audit_sequence rồi xuất bảng chẩn đoán detector.</title>
+<rect x="1704" y="254" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1716" y="277" font-size="12.7" font-weight="600" fill="#0f172a">audit_tracking_detections.py</text>
+<text x="1716" y="296" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1716" y="319" font-size="12" fill="#334155">Xuất detector audit theo sequence/split</text>
+</g>
+<g class="node" id="tracking-n2" data-path="scripts/tracking/audit_tracking_errors.py" data-search="scripts/tracking/audit_tracking_errors.py Đối chiếu lỗi tracking với evaluation Chạy tracking_cases.diagnose cho saved tracks, kết hợp detector audit để phân tích FN/FP/IDS và kiểm tra các count phù hợp evaluator trước khi báo cáo. main" tabindex="0">
+<title>scripts/tracking/audit_tracking_errors.py
+Chạy tracking_cases.diagnose cho saved tracks, kết hợp detector audit để phân tích FN/FP/IDS và kiểm tra các count phù hợp evaluator trước khi báo cáo.</title>
+<rect x="1704" y="378" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="1716" y="401" font-size="12.7" font-weight="600" fill="#0f172a">audit_tracking_errors.py</text>
+<text x="1716" y="420" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="1716" y="443" font-size="12" fill="#334155">Đối chiếu lỗi tracking với evaluation</text>
+</g>
+<g class="node" id="tracking-n20" data-path="src/analysis/detection_audit.py" data-search="src/analysis/detection_audit.py Phân tích detection candidate và lỗi bỏ sót Ghép candidate với GT để phân tích khả năng detector cung cấp observation, confidence, class và localization; tái dùng IoU/ignore policy của evaluator. assigned_rows audit_sequence" tabindex="0">
+<title>src/analysis/detection_audit.py
+Ghép candidate với GT để phân tích khả năng detector cung cấp observation, confidence, class và localization; tái dùng IoU/ignore policy của evaluator.</title>
+<rect x="1704" y="502" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1716" y="525" font-size="12.7" font-weight="600" fill="#0f172a">detection_audit.py</text>
+<text x="1716" y="544" font-size="11" fill="#475569">src/analysis</text>
+<text class="file-summary" x="1716" y="567" font-size="12" fill="#334155">Phân tích detection candidate và lỗi bỏ sót</text>
+</g>
+<g class="node" id="tracking-n21" data-path="src/analysis/tracking_cases.py" data-search="src/analysis/tracking_cases.py Chẩn đoán và visualize FN, FP, IDS Đối chiếu GT/tracks để chẩn đoán lỗi, chấm cửa sổ thời gian và xếp best/worst cases. Vẽ frame/comparison và xuất clip, dùng cùng policy IoU/ignore để đối chiếu evaluator. diagnose window_scores draw_frame comparison_frame export_clip" tabindex="0">
+<title>src/analysis/tracking_cases.py
+Đối chiếu GT/tracks để chẩn đoán lỗi, chấm cửa sổ thời gian và xếp best/worst cases. Vẽ frame/comparison và xuất clip, dùng cùng policy IoU/ignore để đối chiếu evaluator.</title>
+<rect x="1704" y="626" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1716" y="649" font-size="12.7" font-weight="600" fill="#0f172a">tracking_cases.py</text>
+<text x="1716" y="668" font-size="11" fill="#475569">src/analysis</text>
+<text class="file-summary" x="1716" y="691" font-size="12" fill="#334155">Chẩn đoán và visualize FN, FP, IDS</text>
+</g>
+<g class="node" id="tracking-n37" data-path="src/data/ignore_regions.py" data-search="src/data/ignore_regions.py Lọc box theo union của vùng ignore Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp. filter_ignored_boxes" tabindex="0">
+<title>src/data/ignore_regions.py
+Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp.</title>
+<rect x="1704" y="750" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1716" y="773" font-size="12.7" font-weight="600" fill="#0f172a">ignore_regions.py</text>
+<text x="1716" y="792" font-size="11" fill="#475569">src/data</text>
+<text class="file-summary" x="1716" y="815" font-size="12" fill="#334155">Lọc box theo union của vùng ignore</text>
+</g>
+<g class="node" id="tracking-n26" data-path="src/tracking/evaluation.py" data-search="src/tracking/evaluation.py Đánh giá class-aware bằng TrackEval Validate GT/prediction, chọn XML-declared frames, áp dụng ignore policy và chuyển dữ liệu tới HOTA/CLEAR/Identity. Tổng hợp theo sequence/class và xuất metric internals, protocol, frame map và summary. filter_evaluation_boxes _canonical_rows _metrics evaluation_fingerprint _validate_boxes _iou _metric_data _summary _combine _plain evaluate_run" tabindex="0">
+<title>src/tracking/evaluation.py
+Validate GT/prediction, chọn XML-declared frames, áp dụng ignore policy và chuyển dữ liệu tới HOTA/CLEAR/Identity. Tổng hợp theo sequence/class và xuất metric internals, protocol, frame map và summary.</title>
+<rect x="1704" y="874" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1716" y="897" font-size="12.7" font-weight="600" fill="#0f172a">evaluation.py</text>
+<text x="1716" y="916" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1716" y="939" font-size="12" fill="#334155">Đánh giá class-aware bằng TrackEval</text>
+</g>
+<g class="node" id="tracking-n34" data-path="src/tracking/subsets.py" data-search="src/tracking/subsets.py Gộp metric cho easy, medium, hard Đọc difficulty lists và kiểm tra membership, trùng/overlap hoặc sequence chưa được phân nhóm. Gộp metric internals đã lưu bằng TrackEval thay vì lấy trung bình HOTA từng video. difficulty_lists aggregate_saved" tabindex="0">
+<title>src/tracking/subsets.py
+Đọc difficulty lists và kiểm tra membership, trùng/overlap hoặc sequence chưa được phân nhóm. Gộp metric internals đã lưu bằng TrackEval thay vì lấy trung bình HOTA từng video.</title>
+<rect x="1704" y="998" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+<text x="1716" y="1021" font-size="12.7" font-weight="600" fill="#0f172a">subsets.py</text>
+<text x="1716" y="1040" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="1716" y="1063" font-size="12" fill="#334155">Gộp metric cho easy, medium, hard</text>
+</g>
+<g class="node" id="tracking-n4" data-path="scripts/tracking/export_tracking_bundle.py" data-search="scripts/tracking/export_tracking_bundle.py Xuất gói TrackEval chung cho val/test Kiểm tra complete fixed split runs rồi đóng gói source tracks, evaluation inputs và per-class compact MOT. Giữ original frame mapping, ignore policy và provenance. compact_frames copy_csv_subset camera_review_note export_bundle main" tabindex="0">
+<title>scripts/tracking/export_tracking_bundle.py
+Kiểm tra complete fixed split runs rồi đóng gói source tracks, evaluation inputs và per-class compact MOT. Giữ original frame mapping, ignore policy và provenance.</title>
+<rect x="2040" y="130" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="2052" y="153" font-size="12.7" font-weight="600" fill="#0f172a">export_tracking_bundle.py</text>
+<text x="2052" y="172" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="2052" y="195" font-size="12" fill="#334155">Xuất gói TrackEval chung cho val/test</text>
+</g>
+<g class="node" id="tracking-n7" data-path="scripts/tracking/package_tracking_delivery.py" data-search="scripts/tracking/package_tracking_delivery.py Đóng gói bàn giao V3 lịch sử Packager theo artifact/path của delivery V3: yêu cầu completion và diagnostics/bundle verification, tạo ZIP cho outputs, analysis, calibration và tracked code, kiểm tra CRC/SHA256. files archive main" tabindex="0">
+<title>scripts/tracking/package_tracking_delivery.py
+Packager theo artifact/path của delivery V3: yêu cầu completion và diagnostics/bundle verification, tạo ZIP cho outputs, analysis, calibration và tracked code, kiểm tra CRC/SHA256.</title>
+<rect x="2040" y="254" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="2052" y="277" font-size="12.7" font-weight="600" fill="#0f172a">package_tracking_delivery.py</text>
+<text x="2052" y="296" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="2052" y="319" font-size="12" fill="#334155">Đóng gói bàn giao V3 lịch sử</text>
+</g>
+<g class="node" id="tracking-n17" data-path="scripts/tracking/verify_tracking_bundle.py" data-search="scripts/tracking/verify_tracking_bundle.py Kiểm chứng bundle và metric agreement Đọc lại bundle/MOT, đánh giá bằng cùng TrackEval/protocol và so với kết quả tham chiếu để xác nhận việc export không làm thay đổi metric. read_mot main" tabindex="0">
+<title>scripts/tracking/verify_tracking_bundle.py
+Đọc lại bundle/MOT, đánh giá bằng cùng TrackEval/protocol và so với kết quả tham chiếu để xác nhận việc export không làm thay đổi metric.</title>
+<rect x="2040" y="378" width="312" height="102" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+<text x="2052" y="401" font-size="12.7" font-weight="600" fill="#0f172a">verify_tracking_bundle.py</text>
+<text x="2052" y="420" font-size="11" fill="#475569">scripts/tracking</text>
+<text class="file-summary" x="2052" y="443" font-size="12" fill="#334155">Kiểm chứng bundle và metric agreement</text>
+</g>
+<g class="node" id="tracking-n19" data-path="src/analysis/__init__.py" data-search="src/analysis/__init__.py Khởi tạo Python package Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại." tabindex="0">
+<title>src/analysis/__init__.py
+Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại.</title>
+<rect x="2040" y="502" width="312" height="102" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="2052" y="525" font-size="12.7" font-weight="600" fill="#0f172a">__init__.py</text>
+<text x="2052" y="544" font-size="11" fill="#475569">src/analysis</text>
+<text class="file-summary" x="2052" y="567" font-size="12" fill="#334155">Khởi tạo Python package</text>
+</g>
+<g class="node" id="tracking-n22" data-path="src/tracking/__init__.py" data-search="src/tracking/__init__.py Khởi tạo Python package Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại." tabindex="0">
+<title>src/tracking/__init__.py
+Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại.</title>
+<rect x="2040" y="626" width="312" height="102" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="2052" y="649" font-size="12.7" font-weight="600" fill="#0f172a">__init__.py</text>
+<text x="2052" y="668" font-size="11" fill="#475569">src/tracking</text>
+<text class="file-summary" x="2052" y="691" font-size="12" fill="#334155">Khởi tạo Python package</text>
+</g>
+</svg></div></section>
+    <aside aria-label="Chi tiết file">
+      <h2>File được chọn</h2>
+      <div id="detail" aria-live="polite">Chọn file để xem quan hệ.</div>
+      <div id="file-function" hidden>
+        <h3>Chức năng</h3>
+        <p id="file-description"></p>
+        <details>
+          <summary>Hàm / lớp trong source <span id="definition-count"></span></summary>
+          <ul id="definitions"></ul>
+        </details>
+        <h3>Quan hệ import</h3>
+      </div>
+      <ul id="relations"></ul>
+    </aside>
+  </main>
+  <script id="file-metadata" type="application/json">{"scripts/data/archive_raw.py": {"summary": "Backup raw và xác minh checksum", "description": "Chỉ đóng gói raw sau khi inventory hợp lệ. Tạo TAR, sao chép tới thư mục backup, đọc lại để kiểm tra SHA256 rồi ghi manifest VERIFIED; không xóa raw.", "definitions": [{"name": "archive_raw", "kind": "function", "line": 14, "doc": ""}]}, "scripts/data/create_subset.py": {"summary": "Tạo train subset tái lập bằng seed", "description": "Chọn số ảnh train giới hạn bằng hash theo seed và lấy luân phiên các sequence. Sinh train list, YAML và manifest riêng, giữ nguyên val/test.", "definitions": [{"name": "create_subset", "kind": "function", "line": 13, "doc": ""}]}, "scripts/data/data_pipeline.py": {"summary": "CLI kiểm kê và chuẩn bị dataset", "description": "Nhận lệnh inspect hoặc prepare; điều phối kiểm kê raw hoặc gọi prepare_dataset để tạo dataset. Đây là entry point chung cho data.", "definitions": [{"name": "build_parser", "kind": "function", "line": 17, "doc": "Build the data-only command line interface."}, {"name": "main", "kind": "function", "line": 42, "doc": "Run one data workflow command."}]}, "scripts/data/package_dataset.py": {"summary": "Đóng gói các artifact dataset đã duyệt", "description": "Kiểm tra validation và visual inspection, tùy chọn revalidate. Tạo TAR detection, tracking GT và metadata cùng manifest/checksum; dùng file partial để tránh nhầm output chưa hoàn tất.", "definitions": [{"name": "HashingWriter", "kind": "class", "line": 31, "doc": "Hash exactly the bytes successfully written to the destination file."}, {"name": "HashingWriter.__init__", "kind": "function", "line": 34, "doc": ""}, {"name": "HashingWriter.write", "kind": "function", "line": 38, "doc": ""}, {"name": "HashingWriter.flush", "kind": "function", "line": 46, "doc": ""}, {"name": "HashingWriter.tell", "kind": "function", "line": 49, "doc": ""}, {"name": "HashingWriter.hexdigest", "kind": "function", "line": 52, "doc": ""}, {"name": "_contents", "kind": "function", "line": 56, "doc": "Return TAR members (including directories) and total regular-file bytes."}, {"name": "_archive_contents", "kind": "function", "line": 89, "doc": ""}, {"name": "_write_archive", "kind": "function", "line": 109, "doc": "Write a TAR and return its complete SHA256 without reading it again."}, {"name": "_full_revalidation", "kind": "function", "line": 135, "doc": ""}, {"name": "package", "kind": "function", "line": 160, "doc": ""}, {"name": "main", "kind": "function", "line": 226, "doc": ""}]}, "scripts/data/prepare_dataset.py": {"summary": "Dựng canonical, YOLO, MOT và metadata", "description": "Đọc fixed splits/config, kiểm kê raw, parse XML, dựng canonical, xuất nhãn/ảnh YOLO và MOT, thống kê và validate. Hỗ trợ smoke và labels-only để tái tạo nhãn nhưng giữ ảnh đã export.", "definitions": [{"name": "exported_sources", "kind": "function", "line": 28, "doc": "XML từ raw và ảnh tracking/*/img1 đã export (đủ timeline) cho --labels-only."}, {"name": "prepare", "kind": "function", "line": 43, "doc": ""}]}, "scripts/data/rebase_dataset.py": {"summary": "Cập nhật path sau khi chuyển dataset", "description": "Điều chỉnh đường dẫn gốc trong data.yaml của detection sau khi giải nén hoặc chuyển dataset sang local/Colab khác.", "definitions": [{"name": "rebase", "kind": "function", "line": 7, "doc": ""}]}, "scripts/tracking/analyze_tracking_test.py": {"summary": "Tổng hợp và vẽ các error cases trên test", "description": "Xếp hạng cửa sổ/case, tổng hợp border FP, class/size FN, IDS và difficulty statistics. Vẽ các frame/figure và bảng dùng cho báo cáo lỗi test.", "definitions": [{"name": "main", "kind": "function", "line": 24, "doc": ""}]}, "scripts/tracking/audit_tracking_detections.py": {"summary": "Xuất detector audit theo sequence/split", "description": "Nạp canonical GT, annotation timeline, ignore regions và detector CSV, gọi detection_audit.audit_sequence rồi xuất bảng chẩn đoán detector.", "definitions": [{"name": "main", "kind": "function", "line": 17, "doc": ""}]}, "scripts/tracking/audit_tracking_errors.py": {"summary": "Đối chiếu lỗi tracking với evaluation", "description": "Chạy tracking_cases.diagnose cho saved tracks, kết hợp detector audit để phân tích FN/FP/IDS và kiểm tra các count phù hợp evaluator trước khi báo cáo.", "definitions": [{"name": "main", "kind": "function", "line": 19, "doc": ""}]}, "scripts/tracking/compare_tracking_cmc.py": {"summary": "So V3, CMC và upstream control", "description": "Chạy so sánh CMC trên val, khóa lựa chọn trước test và đối chiếu run/metrics có checksum. Tổng hợp per-sequence, camera groups và difficulty subsets.", "definitions": [{"name": "read_json", "kind": "function", "line": 30, "doc": "Read an experiment artifact without changing it."}, {"name": "upstream_config", "kind": "function", "line": 35, "doc": "Use upstream HP/CMC and tuned parameters, without our algorithm changes."}, {"name": "rank", "kind": "function", "line": 40, "doc": "Apply the existing val selection rule, with lower counts/time as ties."}, {"name": "verified_result", "kind": "function", "line": 45, "doc": "Reuse metrics only when protocol, predictions and completed outputs agree."}, {"name": "compare_sequences", "kind": "function", "line": 70, "doc": "Export paired differences and camera-state groups from saved metric arrays."}, {"name": "main", "kind": "function", "line": 89, "doc": ""}]}, "scripts/tracking/export_tracking_bundle.py": {"summary": "Xuất gói TrackEval chung cho val/test", "description": "Kiểm tra complete fixed split runs rồi đóng gói source tracks, evaluation inputs và per-class compact MOT. Giữ original frame mapping, ignore policy và provenance.", "definitions": [{"name": "compact_frames", "kind": "function", "line": 20, "doc": "Keep only scored frames, including their original gaps in a separate map."}, {"name": "copy_csv_subset", "kind": "function", "line": 27, "doc": "Retain numeric text exactly so export cannot perturb IoU threshold ties."}, {"name": "camera_review_note", "kind": "function", "line": 40, "doc": "Describe the exported run's actual review state instead of an old count."}, {"name": "export_bundle", "kind": "function", "line": 56, "doc": "Keep original outputs and provide explicitly class-separated MOT inputs."}, {"name": "main", "kind": "function", "line": 229, "doc": ""}]}, "scripts/tracking/finalize_reviewed_tracking.py": {"summary": "Val-select rồi test với reviewed snapshot", "description": "Kiểm tra đủ 100 camera reviewed và fixed splits, khóa experiment context. So các candidate trên val rồi chạy test bằng config đã chọn; tái dùng helper từ compare_tracking_cmc.", "definitions": [{"name": "candidate_configs", "kind": "function", "line": 35, "doc": "Keep numeric parameters fixed and compare the two v3 CMC states."}, {"name": "lock_json", "kind": "function", "line": 44, "doc": "Reject resume when the frozen experiment context has changed."}, {"name": "evaluate_trial", "kind": "function", "line": 51, "doc": "Run one entire split, enforcing reviewed cameras and the same protocol."}, {"name": "main", "kind": "function", "line": 87, "doc": ""}]}, "scripts/tracking/inspect_tracking_geometry.py": {"summary": "CLI kiểm tra geometry trên detections", "description": "Snapshot registry một lần, normalize/filter detections theo conf và gọi geometry.inspect_geometry. Ghi summary, risky detections, source/code hashes và phát hiện input thay đổi; không cần ảnh/GT.", "definitions": [{"name": "main", "kind": "function", "line": 27, "doc": "Freeze the supplied registry; report warnings without approving cameras."}]}, "scripts/tracking/package_tracking_delivery.py": {"summary": "Đóng gói bàn giao V3 lịch sử", "description": "Packager theo artifact/path của delivery V3: yêu cầu completion và diagnostics/bundle verification, tạo ZIP cho outputs, analysis, calibration và tracked code, kiểm tra CRC/SHA256.", "definitions": [{"name": "files", "kind": "function", "line": 16, "doc": ""}, {"name": "archive", "kind": "function", "line": 20, "doc": "Use workspace-relative paths and verify every archived member's CRC."}, {"name": "main", "kind": "function", "line": 42, "doc": ""}]}, "scripts/tracking/prepare_test_cameras.py": {"summary": "Tạo draft cho camera test còn thiếu", "description": "Đọc test_camera_drafts config và tạo proposal H cho test sequences chưa reviewed. Giữ camera đã reviewed, xuất preview/registry/provenance và để trạng thái draft cần review.", "definitions": [{"name": "main", "kind": "function", "line": 21, "doc": ""}]}, "scripts/tracking/prepare_tracking_cmc_cache.py": {"summary": "Chuẩn bị test CMC cache cho thí nghiệm V3", "description": "Helper lịch sử: chỉ tính cache cho đủ 40 test sequences sau khi val selection xác nhận CMC thắng. Ghi preparation lock và chạy các sequence song song.", "definitions": [{"name": "prepare_sequence", "kind": "function", "line": 27, "doc": "Use the same cache writer as tracking; isolate OpenCV RNG per process."}, {"name": "main", "kind": "function", "line": 60, "doc": ""}]}, "scripts/tracking/propose_camera_homographies.py": {"summary": "Tạo H proposals từ camera specification", "description": "Đọc mốc/kích thước trong camera proposal config, fit homography, tạo registry proposal, preview/contact sheet và trang review. Proposal cần người dùng xác nhận.", "definitions": [{"name": "propose", "kind": "function", "line": 27, "doc": "Keep physical priors and provisional grouping separate from approval."}]}, "scripts/tracking/propose_physical_homographies.py": {"summary": "Tạo và duyệt physical camera proposals", "description": "Command propose dùng physical.py để fit camera từ điểm/đường và detection car, xuất ma trận, comparison, quality summary và input lock. Command approve lưu các sequence được người dùng duyệt qua calibration API.", "definitions": [{"name": "_far_ratios", "kind": "function", "line": 42, "doc": ""}, {"name": "_fit", "kind": "function", "line": 56, "doc": "Return (pick, table, points, lines, frame, boxes used for selection)."}, {"name": "_record", "kind": "function", "line": 102, "doc": ""}, {"name": "_overlay", "kind": "function", "line": 191, "doc": ""}, {"name": "propose", "kind": "function", "line": 250, "doc": ""}, {"name": "approve", "kind": "function", "line": 335, "doc": ""}, {"name": "main", "kind": "function", "line": 352, "doc": ""}]}, "scripts/tracking/refine_tracking.py": {"summary": "Chạy thí nghiệm refinement V3 trên val", "description": "Harness hữu hạn cho các biến thể refinement V3; tái lập control, chạy/evaluate toàn val, khóa input/checksums và lưu trials/leaderboard/best config.", "definitions": [{"name": "main", "kind": "function", "line": 39, "doc": ""}, {"name": "finalize", "kind": "function", "line": 198, "doc": "Rank completed trials and point to the actual selected run without copying."}]}, "scripts/tracking/revalidate_tracking.py": {"summary": "Chấm lại trials và follow-up V2", "description": "Re-evaluate saved trials với protocol hiện tại, chạy các follow-up/reproduction được định nghĩa và tổng hợp leaderboard/best config cho workflow V2.", "definitions": [{"name": "score_trial", "kind": "function", "line": 22, "doc": ""}, {"name": "main", "kind": "function", "line": 65, "doc": ""}, {"name": "finalize", "kind": "function", "line": 218, "doc": "Make the best/baseline artifacts directly usable by the analysis notebook."}]}, "scripts/tracking/run_tracking_test.py": {"summary": "Chạy test bằng cấu hình chọn trên val", "description": "Đọc cấu hình val-selected, khóa selection/input/protocol rồi chạy tracking và evaluation trên test. Xuất completion và thống kê các nhóm difficulty.", "definitions": [{"name": "main", "kind": "function", "line": 26, "doc": ""}]}, "scripts/tracking/setup_ucmc.py": {"summary": "Khởi tạo upstream và compatibility patch", "description": "Khởi tạo pinned UCMCTrack submodule nếu cần và kiểm tra/áp dụng patches/ucmc_compat.patch. Phát hiện patch đã áp dụng để không áp dụng lặp.", "definitions": [{"name": "main", "kind": "function", "line": 7, "doc": "Leave existing work intact when a patch cannot be applied cleanly."}]}, "scripts/tracking/tracking_pipeline.py": {"summary": "CLI camera, adapter, run, eval và tune", "description": "Entry point các command prepare-camera/status/adapt/run/evaluate/smoke/tune/confirm-val và aliases. Tune trên Tune-8, xác nhận Hold-out-4 sau khi khóa cấu hình; hỗ trợ tqdm notebook. Không chạy lại YOLO.", "definitions": [{"name": "main", "kind": "function", "line": 14, "doc": ""}, {"name": "ProgressHandler", "kind": "class", "line": 308, "doc": "Turn the pipeline's progress log lines into tqdm bars."}, {"name": "ProgressHandler.__init__", "kind": "function", "line": 317, "doc": ""}, {"name": "ProgressHandler.emit", "kind": "function", "line": 326, "doc": ""}, {"name": "ProgressHandler.close", "kind": "function", "line": 365, "doc": ""}]}, "scripts/tracking/verify_tracking_bundle.py": {"summary": "Kiểm chứng bundle và metric agreement", "description": "Đọc lại bundle/MOT, đánh giá bằng cùng TrackEval/protocol và so với kết quả tham chiếu để xác nhận việc export không làm thay đổi metric.", "definitions": [{"name": "read_mot", "kind": "function", "line": 26, "doc": "Use the float conversion expected by the standard MOT text loader."}, {"name": "main", "kind": "function", "line": 40, "doc": ""}]}, "scripts/tracking/warm_tracking_cache.py": {"summary": "Prewarm detection và CMC cache song song", "description": "Chọn sequence theo split và tính trước các cache dùng chung với runner theo run root, giảm thời gian chờ ở tracking run. Tái dùng cùng adapter và GMC loader.", "definitions": [{"name": "warm", "kind": "function", "line": 60, "doc": ""}, {"name": "main", "kind": "function", "line": 116, "doc": ""}]}, "src/analysis/__init__.py": {"summary": "Khởi tạo Python package", "description": "Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại.", "definitions": []}, "src/analysis/detection_audit.py": {"summary": "Phân tích detection candidate và lỗi bỏ sót", "description": "Ghép candidate với GT để phân tích khả năng detector cung cấp observation, confidence, class và localization; tái dùng IoU/ignore policy của evaluator.", "definitions": [{"name": "assigned_rows", "kind": "function", "line": 12, "doc": "Return GT rows matched one-to-one, maximizing cardinality before IoU."}, {"name": "audit_sequence", "kind": "function", "line": 19, "doc": "Retain per-GT evidence; candidate coverage and assignment are distinct."}]}, "src/analysis/tracking_cases.py": {"summary": "Chẩn đoán và visualize FN, FP, IDS", "description": "Đối chiếu GT/tracks để chẩn đoán lỗi, chấm cửa sổ thời gian và xếp best/worst cases. Vẽ frame/comparison và xuất clip, dùng cùng policy IoU/ignore để đối chiếu evaluator.", "definitions": [{"name": "diagnose", "kind": "function", "line": 23, "doc": "Reproduce CLEAR matching at IoU 0.7 and retain frame-level evidence."}, {"name": "window_scores", "kind": "function", "line": 178, "doc": "Rank full-length windows by errors/GT; these are not HOTA scores."}, {"name": "draw_frame", "kind": "function", "line": 200, "doc": "Draw GT, matched tracks and error evidence on the original image."}, {"name": "comparison_frame", "kind": "function", "line": 248, "doc": "Return a baseline/best comparison with shared frame and image scale."}, {"name": "export_clip", "kind": "function", "line": 263, "doc": "Save a browser-friendly GIF; sample frames at their original timing."}]}, "src/data/__init__.py": {"summary": "Khởi tạo Python package", "description": "Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại.", "definitions": []}, "src/data/canonical.py": {"summary": "Gộp và chuẩn hóa annotation nguồn", "description": "Gộp các bảng sequence, chuyển tên loại xe sang class ID, kiểm tra class lạ, sắp xếp sequence/frame/track và ghi canonical/annotations.csv.", "definitions": [{"name": "build_canonical", "kind": "function", "line": 4, "doc": "Ghép annotation, gán class ID và lưu bảng chuẩn."}]}, "src/data/export_mot.py": {"summary": "Xuất full timeline và MOT ground truth", "description": "Giữ toàn bộ frame liên tục cho tracking, copy ảnh vào img1, xuất gt.txt và seqinfo.ini theo sequence. GT giữ bbox nguồn và class của UA-DETRAC.", "definitions": [{"name": "export_mot", "kind": "function", "line": 6, "doc": "Xuất GT MOT và toàn bộ frame liên tục cho tracking."}]}, "src/data/export_yolo.py": {"summary": "Xuất Detection dataset định dạng YOLO", "description": "Chỉ lấy frame được XML khai báo và phù hợp stride từng split. Copy ảnh, clip/chuẩn hóa bbox khi xuất nhãn YOLO, tạo train/val/test lists và data.yaml. Entry XML rỗng tạo nhãn rỗng.", "definitions": [{"name": "export_yolo", "kind": "function", "line": 7, "doc": "Chép ảnh đã sampling và xuất nhãn YOLO đã chuẩn hóa."}]}, "src/data/ignore_regions.py": {"summary": "Lọc box theo union của vùng ignore", "description": "Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp.", "definitions": [{"name": "filter_ignored_boxes", "kind": "function", "line": 7, "doc": "Remove boxes whose visible area overlaps ignore regions by threshold."}]}, "src/data/parse_detrac.py": {"summary": "Kiểm kê raw và parse annotation XML", "description": "inspect_raw kiểm tra XML/ảnh và timeline; parse_detrac trích object, vùng ignore, region_overlap và metadata sequence/frame. Phân biệt thiếu ảnh với ảnh chưa có entry XML; giữ thuộc tính nguồn.", "definitions": [{"name": "parse_detrac", "kind": "function", "line": 35, "doc": "Đọc XML thành bảng object, vùng ignore và metadata của sequence."}, {"name": "inspect_raw", "kind": "function", "line": 159, "doc": "Đếm file thật và báo lỗi theo sequence trước khi export."}]}, "src/data/split.py": {"summary": "Đọc và kiểm tra sequence splits", "description": "Đọc fixed split lists, kiểm tra membership không trùng giữa train/val/test. Có helper tạo split nhưng pipeline chuẩn bị hiện tại dùng các split đã chốt.", "definitions": [{"name": "create_splits", "kind": "function", "line": 5, "doc": ""}, {"name": "validate_splits", "kind": "function", "line": 21, "doc": ""}, {"name": "load_splits", "kind": "function", "line": 27, "doc": ""}]}, "src/data/statistics.py": {"summary": "Thống kê class, frame và track", "description": "Tạo dataset_stats, class_distribution, objects_per_frame và track_lengths. Phân biệt số frame quan sát được, frame span và trajectory_length từ XML; tổng hợp speed, occlusion và truncation.", "definitions": [{"name": "generate_statistics", "kind": "function", "line": 4, "doc": "Tạo thống kê object, class và track cho từng split."}]}, "src/data/utils.py": {"summary": "I/O, SHA256 và chuyển tọa độ bbox", "description": "Các helper đọc YAML, ghi JSON/CSV, tính checksum, copy ảnh, clip bbox và chuyển xywh sang nhãn YOLO chuẩn hóa. Được tái dùng trong chuẩn bị và export dataset.", "definitions": [{"name": "read_yaml", "kind": "function", "line": 10, "doc": ""}, {"name": "write_json", "kind": "function", "line": 14, "doc": ""}, {"name": "sha256", "kind": "function", "line": 20, "doc": ""}, {"name": "write_csv", "kind": "function", "line": 28, "doc": ""}, {"name": "copy_image", "kind": "function", "line": 37, "doc": ""}, {"name": "xywh_to_yolo", "kind": "function", "line": 43, "doc": ""}, {"name": "clip_xywh", "kind": "function", "line": 47, "doc": "Clip an XYWH box to the image while keeping canonical coordinates intact."}]}, "src/data/validate.py": {"summary": "Validate canonical, ảnh và exports", "description": "Kiểm tra tính nhất quán annotation, class, bbox, ảnh và timeline, sau đó đối chiếu nhãn/ảnh YOLO và MOT với canonical. Ghi validation report phục vụ nghiệm thu và đóng gói.", "definitions": [{"name": "validate_canonical", "kind": "function", "line": 12, "doc": "Kiểm tra ảnh, bbox, class và track trước khi dùng dataset."}, {"name": "validate_exports", "kind": "function", "line": 66, "doc": "Đối chiếu file export với canonical và ghi validation report."}]}, "src/tracking/__init__.py": {"summary": "Khởi tạo Python package", "description": "Đánh dấu thư mục là Python package; không có bước xử lý pipeline riêng trong file hiện tại.", "definitions": []}, "src/tracking/calibration.py": {"summary": "Fit H/KRT, quản lý camera và review", "description": "Fit homography hoặc KRT, tạo preview/contact sheet, lưu registry/group/override. Resolve camera theo sequence rồi group đã xác nhận, kiểm tra ma trận/đơn vị/review hash và xuất KRT TXT.", "definitions": [{"name": "_review_hash", "kind": "function", "line": 18, "doc": "Bind approval to geometry and evidence, independent of resolution source."}, {"name": "read_registry", "kind": "function", "line": 29, "doc": "Load a versioned registry without inferring calibration values."}, {"name": "_matrix", "kind": "function", "line": 37, "doc": ""}, {"name": "project_points", "kind": "function", "line": 49, "doc": ""}, {"name": "_rectangle", "kind": "function", "line": 68, "doc": ""}, {"name": "fit_homography", "kind": "function", "line": 89, "doc": "Fit a plane from four rectangle marks; scale is an explicit human prior."}, {"name": "focal_from_vanishing_lines", "kind": "function", "line": 118, "doc": "Two orthogonal directions, each marked by two image line segments."}, {"name": "fit_krt", "kind": "function", "line": 146, "doc": "Fit positive-depth planar pose with vanishing-point or explicit focal."}, {"name": "adjust_krt", "kind": "function", "line": 212, "doc": "Adjust camera pose; any edit discards the previous review."}, {"name": "validate_calibration_record", "kind": "function", "line": 265, "doc": "Check invertible geometry, unit conventions and review binding."}, {"name": "resolve_calibration", "kind": "function", "line": 336, "doc": "Use sequence overrides first, then explicitly confirmed camera groups."}, {"name": "save_calibration", "kind": "function", "line": 366, "doc": "Only explicit saves with evidence and reviewer can mark a camera reviewed."}, {"name": "save_group_calibration", "kind": "function", "line": 404, "doc": "Publish a reviewed reference; members need separate confirmation."}, {"name": "confirm_camera_group", "kind": "function", "line": 422, "doc": ""}, {"name": "export_krt", "kind": "function", "line": 452, "doc": "Upstream text uses millimetres; our JSON uses metres."}, {"name": "reference_images", "kind": "function", "line": 473, "doc": "Select first, middle and final images from dataset metadata."}, {"name": "frame_number", "kind": "function", "line": 487, "doc": ""}, {"name": "prepare_registry", "kind": "function", "line": 491, "doc": "Generate contact sheets and similarity suggestions; never auto-review."}, {"name": "create_calibration_previews", "kind": "function", "line": 624, "doc": "Save first/middle/last road grids, rectification and detector footpoints."}]}, "src/tracking/common.py": {"summary": "Config, path và provenance dùng chung", "description": "Khai báo baseline/class map, đọc timeline metadata, validate config, tìm ảnh/CSV, ghi JSON atomic và tạo checksum/fingerprint/môi trường. Là nền chung để run và cache tái lập được.", "definitions": [{"name": "environment_versions", "kind": "function", "line": 36, "doc": "Record numerical dependencies so a changed environment invalidates reuse."}, {"name": "sha256_file", "kind": "function", "line": 57, "doc": "Hash file contents in bounded memory."}, {"name": "fingerprint", "kind": "function", "line": 66, "doc": "Hash JSON-compatible settings deterministically."}, {"name": "image_fingerprint", "kind": "function", "line": 73, "doc": "Read image bytes concurrently while preserving the original hash order."}, {"name": "write_json", "kind": "function", "line": 81, "doc": "Replace a JSON report atomically."}, {"name": "read_sequences", "kind": "function", "line": 92, "doc": "Read the prepared dataset's timeline, without inferring it from detections."}, {"name": "resolve_config", "kind": "function", "line": 100, "doc": "Apply the fixed baseline and validate operational options."}, {"name": "find_sequence_images", "kind": "function", "line": 148, "doc": "Return the original frame numbers from the prepared tracking images."}, {"name": "find_detection_csv", "kind": "function", "line": 156, "doc": "Resolve the explicit detector handoff convention."}]}, "src/tracking/detections.py": {"summary": "Adapter detections và mapping xuống ground", "description": "Validate CSV, chuyển xyxy sang xywh, tạo det_id ổn định, cache và index theo frame. GroundMapper chiếu đáy giữa bbox qua H, truyền covariance bằng Jacobian và hỗ trợ boundary noise/horizon margin theo config.", "definitions": [{"name": "normalize_detections", "kind": "function", "line": 25, "doc": "Convert xyxy to xywh without filtering, clipping, NMS or deduplication."}, {"name": "load_cached_detections", "kind": "function", "line": 68, "doc": "Cache normalized arrays against source contents and adapter code."}, {"name": "detections_by_frame", "kind": "function", "line": 92, "doc": "Index only populated frames; callers supply [] for every other frame."}, {"name": "write_mot_detections", "kind": "function", "line": 100, "doc": "Write deterministic ten-column upstream-compatible detection records."}, {"name": "GroundMapper", "kind": "class", "line": 123, "doc": "Map bbox bottom centers with the unchanged upstream measurement model."}, {"name": "GroundMapper.__init__", "kind": "function", "line": 126, "doc": ""}, {"name": "GroundMapper.horizon_distance", "kind": "function", "line": 150, "doc": "Signed pixel distance to the horizon; inf for an affine map."}, {"name": "GroundMapper.uv2xy", "kind": "function", "line": 156, "doc": "Propagate image covariance with the inverse-homography Jacobian."}, {"name": "GroundMapper.xy2uv", "kind": "function", "line": 170, "doc": "Project a ground point to the source image."}, {"name": "GroundMapper.mapto", "kind": "function", "line": 177, "doc": "Keep upstream noise by default; optionally model censored feet."}]}, "src/tracking/evaluation.py": {"summary": "Đánh giá class-aware bằng TrackEval", "description": "Validate GT/prediction, chọn XML-declared frames, áp dụng ignore policy và chuyển dữ liệu tới HOTA/CLEAR/Identity. Tổng hợp theo sequence/class và xuất metric internals, protocol, frame map và summary.", "definitions": [{"name": "filter_evaluation_boxes", "kind": "function", "line": 57, "doc": "Apply the same ignore mask to GT and predictions, leaving sources intact."}, {"name": "_canonical_rows", "kind": "function", "line": 68, "doc": "Reuse the large canonical CSV during batch evaluation; stat keys invalidate it."}, {"name": "_metrics", "kind": "function", "line": 79, "doc": "Avoid importing unrelated benchmark adapters and optional dependencies."}, {"name": "evaluation_fingerprint", "kind": "function", "line": 107, "doc": "Cover the GT, masks, protocol and metric implementations in cache keys."}, {"name": "_validate_boxes", "kind": "function", "line": 139, "doc": "Reject invalid identifiers or numeric geometry before masking any frames."}, {"name": "_iou", "kind": "function", "line": 162, "doc": "Full-box xywh IoU; canonical GT coordinates remain unchanged."}, {"name": "_metric_data", "kind": "function", "line": 179, "doc": "Map IDs to contiguous metric indices without breaking identity at gaps."}, {"name": "_summary", "kind": "function", "line": 217, "doc": "Expose score percentages and integer counts."}, {"name": "_combine", "kind": "function", "line": 233, "doc": ""}, {"name": "_plain", "kind": "function", "line": 245, "doc": ""}, {"name": "evaluate_run", "kind": "function", "line": 257, "doc": "Evaluate a saved class-aware tracking run with the explicit project protocol."}]}, "src/tracking/geometry.py": {"summary": "QC horizon, covariance và click noise", "description": "Kiểm tra hình học trên detections: khoảng cách có dấu tới horizon, covariance R sau mapping, quad và độ nhạy khi perturb bốn điểm. Chỉ tạo cảnh báo; không sửa camera, không dùng GT.", "definitions": [{"name": "horizon_distance", "kind": "function", "line": 10, "doc": "Signed pixel distance, positive on the marked road patch's side."}, {"name": "sensitivity", "kind": "function", "line": 27, "doc": "Perturb four clicks uniformly; keep the declared ground marks fixed."}, {"name": "inspect_geometry", "kind": "function", "line": 104, "doc": "Inspect normalized, confidence-filtered detections with upstream R."}]}, "src/tracking/gmc.py": {"summary": "Ước lượng chuyển động nền và cache CMC", "description": "Mask vùng xe, dùng sparse optical flow và RANSAC để ước lượng affine previous→current. Cache theo input/code; frame ước lượng thất bại dùng identity và ghi log.", "definitions": [{"name": "foreground_mask", "kind": "function", "line": 15, "doc": "Exclude all exported vehicle boxes from feature extraction."}, {"name": "estimate_affine", "kind": "function", "line": 30, "doc": "Estimate a partial affine using LK tracks and RANSAC on background."}, {"name": "load_or_estimate_gmc", "kind": "function", "line": 85, "doc": "Fingerprint every image so camera-motion caches survive only matching inputs."}]}, "src/tracking/lifecycle.py": {"summary": "Wrapper cập nhật và hết hạn track", "description": "Gọi update của upstream. Khi fix_coasting bật, sửa chuyển trạng thái và expiry của confirmed track không được gán detection, kể cả trường hợp association low-score không có cặp.", "definitions": [{"name": "update_tracker", "kind": "function", "line": 4, "doc": "Preserve upstream matching; expire unmatched tracks even without low scores."}]}, "src/tracking/physical.py": {"summary": "Fit camera vật lý và chọn focal", "description": "Dựng K/R/T và A có ràng buộc camera, scan focal, fit pose từ mốc/đường, kiểm tra depth/horizon và độ ổn định kích thước xe. Tạo đánh giá sensitivity phục vụ proposal; không tự review hay chạy tracker.", "definitions": [{"name": "camera", "kind": "function", "line": 15, "doc": ""}, {"name": "ground_to_image", "kind": "function", "line": 22, "doc": ""}, {"name": "pose_from_matrix", "kind": "function", "line": 28, "doc": "Recover (rvec, t) of a physical A, choosing the camera-in-front sign."}, {"name": "residuals", "kind": "function", "line": 39, "doc": "Pixel residuals of (u,v,x,y) marks and (u,v,axis,c) ground-line marks."}, {"name": "car_boxes", "kind": "function", "line": 55, "doc": "Confident, unclipped car boxes, optionally near the reference frame."}, {"name": "_bottom_widths", "kind": "function", "line": 71, "doc": ""}, {"name": "size_quality", "kind": "function", "line": 84, "doc": "Horizon side, horizon margin and spread of car ground width by row."}, {"name": "_size_residuals", "kind": "function", "line": 107, "doc": ""}, {"name": "size_cells", "kind": "function", "line": 115, "doc": "8 row x 3 column image cells with enough cars for a stable median."}, {"name": "scan_focal", "kind": "function", "line": 126, "doc": "Least-squares pose per focal; size_weight adds car-size constancy."}, {"name": "select_focal", "kind": "function", "line": 196, "doc": "Feasible horizon first; then the geometric middle of the tie band."}, {"name": "click_sensitivity", "kind": "function", "line": 218, "doc": "p5/p95 far-field distance ratio when marks move by N(0, sigma) px."}]}, "src/tracking/review.py": {"summary": "Widget chọn điểm và review calibration", "description": "Giao diện notebook để chọn điểm mặt đường, nhập prior kích thước, fit H/KRT, điều chỉnh pose, xem preview và lưu review cho sequence hoặc camera group.", "definitions": [{"name": "calibration_widget", "kind": "function", "line": 26, "doc": "Collect corners, preview geometry, then explicitly approve a calibration."}]}, "src/tracking/runner.py": {"summary": "Chạy UCMC trên toàn timeline sequence", "description": "Preflight input/camera/config, quản lý provenance/resume và cache, map detections và gọi tracker/Kalman upstream từng frame. Điều phối class modes, CMC và các tùy chọn, HP/interpolation/trace, rồi xuất tracks, MOT, preview và reports.", "definitions": [{"name": "_upstream", "kind": "function", "line": 48, "doc": "Isolate the clone's tracker package from project module names."}, {"name": "_Provider", "kind": "class", "line": 61, "doc": ""}, {"name": "_Provider.__init__", "kind": "function", "line": 62, "doc": ""}, {"name": "_Provider.cmc", "kind": "function", "line": 65, "doc": "Match upstream Detector.cmc's forward image-box compensation."}, {"name": "interpolate_tracks", "kind": "function", "line": 77, "doc": "Upstream DTI: >3 observations and 1 \u003c frame distance \u003c max_age."}, {"name": "_preview", "kind": "function", "line": 103, "doc": ""}, {"name": "run_tracking", "kind": "function", "line": 144, "doc": "Run full timelines; shared association and offline class voting are opt-in."}]}, "src/tracking/stabilize.py": {"summary": "Đăng ký frame về ảnh calibration gốc", "description": "Ước lượng và cache homography frame→reference bằng SIFT nền/RANSAC tại keyframe; nối CMC giữa các keyframe và giữ ước lượng khi fit bị từ chối. Tạo GroundMapper theo từng frame từ ma trận đăng ký và camera gốc.", "definitions": [{"name": "reference_of", "kind": "function", "line": 43, "doc": "Return the sequence and frame whose image the calibration was drawn on."}, {"name": "frame_mapper", "kind": "function", "line": 56, "doc": "Ground mapper of a frame whose pixels map to the reference by matrix."}, {"name": "_features", "kind": "function", "line": 67, "doc": ""}, {"name": "register", "kind": "function", "line": 71, "doc": "Directly fit frame->reference; reject weak or loose fits."}, {"name": "estimate_stabilization", "kind": "function", "line": 108, "doc": "Return M (num_frames+1, 3, 3) and per-frame quality arrays."}, {"name": "load_or_estimate_stabilization", "kind": "function", "line": 184, "doc": "Cache M against images, detections, CMC, reference image and code."}, {"name": "stabilize_sequence", "kind": "function", "line": 284, "doc": "Resolve the reference image and its vehicle boxes, then load M."}]}, "src/tracking/subsets.py": {"summary": "Gộp metric cho easy, medium, hard", "description": "Đọc difficulty lists và kiểm tra membership, trùng/overlap hoặc sequence chưa được phân nhóm. Gộp metric internals đã lưu bằng TrackEval thay vì lấy trung bình HOTA từng video.", "definitions": [{"name": "difficulty_lists", "kind": "function", "line": 14, "doc": "Deduplicate source lists and expose missing membership instead of guessing."}, {"name": "aggregate_saved", "kind": "function", "line": 38, "doc": "Combine per-sequence metric internals, retaining HOTA threshold arrays."}]}, "src/tracking/trace.py": {"summary": "Quan sát association cost tại runtime", "description": "Ghi các cost thực được upstream gọi, Mahalanobis/logdet, stage/gate, innovation, covariance và assignment. Giữ nguyên cost trả về và phục hồi method sau khi kết thúc window hoặc gặp lỗi.", "definitions": [{"name": "capture_costs", "kind": "function", "line": 32, "doc": "Restore every patched instance method, including when update raises."}]}, "src/tracking/tuning.py": {"summary": "Smoke H/KRT, Tune-8 và Hold-out-4", "description": "So homography/KRT trên ba val sequences cố định. Tune tối đa 15 slot trên Tune-8 với E10, khóa winner rồi xác nhận baseline/winner trên Hold-out-4. Quản lý provenance, cache và chọn theo HOTA tổng hợp TrackEval, IDF1, IDS, runtime.", "definitions": [{"name": "_val", "kind": "function", "line": 49, "doc": ""}, {"name": "validation_groups", "kind": "function", "line": 68, "doc": "Reject a changed split before selecting any tracking parameters."}, {"name": "_inputs", "kind": "function", "line": 77, "doc": "Bind an experiment to source CSV bytes rather than its folder name."}, {"name": "_code", "kind": "function", "line": 89, "doc": "Fingerprint the mapper, lifecycle and upstream tracker code."}, {"name": "_preflight", "kind": "function", "line": 98, "doc": ""}, {"name": "_start", "kind": "function", "line": 117, "doc": ""}, {"name": "_rank", "kind": "function", "line": 136, "doc": ""}, {"name": "_trial", "kind": "function", "line": 146, "doc": ""}, {"name": "run_smoke", "kind": "function", "line": 200, "doc": "Compare both reviewed camera methods on three complete videos."}, {"name": "tune", "kind": "function", "line": 272, "doc": "Select on Tune-8 only; Hold-out-4 is reserved for confirmation."}, {"name": "confirm_validation", "kind": "function", "line": 435, "doc": "Freeze the Tune-8 winner before comparing it on Hold-out-4."}]}}</script>
+  <script>
+    (function () {
+      'use strict';
+      var status = document.getElementById('status');
+      function showError(error) {
+        status.className = 'error';
+        status.textContent = 'Lỗi tương tác: ' + error.message + '. Hãy mở trực tiếp pipeline_explorer.html bằng Chrome/Edge.';
+      }
+      window.addEventListener('error', function (event) {
+        showError(event.error || new Error(event.message));
+      });
+      try {
+        var current = 'data';
+        var scale = 1;
+        var drag = null;
+        var search = document.getElementById('search');
+        var detail = document.getElementById('detail');
+        var relations = document.getElementById('relations');
+        var metadata = JSON.parse(document.getElementById('file-metadata').textContent);
+        var fileFunction = document.getElementById('file-function');
+        var description = document.getElementById('file-description');
+        var definitions = document.getElementById('definitions');
+        function canvas() { return document.querySelector('#' + current + ' .canvas'); }
+        function svg() { return canvas().querySelector('svg'); }
+        function nodes() { return Array.from(svg().querySelectorAll('.node')); }
+        function edges() { return Array.from(svg().querySelectorAll('.edge')); }
+        function clearSelection() {
+          nodes().forEach(function (node) { node.classList.remove('selected'); });
+          detail.textContent = 'Chọn file để xem quan hệ.';
+          relations.replaceChildren();
+          fileFunction.hidden = true;
+          description.textContent = '';
+          definitions.replaceChildren();
+        }
+        function highlight(ids) {
+          var neighbors = new Set(ids);
+          edges().forEach(function (edge) {
+            var on = ids.has(edge.dataset.from) || ids.has(edge.dataset.to);
+            edge.style.opacity = ids.size ? (on ? '1' : '0.04') : '0.28';
+            edge.style.strokeWidth = on ? '2.5' : '1';
+            edge.style.stroke = on ? '#2563eb' : '#94a3b8';
+            if (on) { neighbors.add(edge.dataset.from); neighbors.add(edge.dataset.to); }
+          });
+          nodes().forEach(function (node) {
+            node.style.opacity = !ids.size || neighbors.has(node.id) ? '1' : '0.18';
+          });
+        }
+        function addRelation(label, ids) {
+          var heading = document.createElement('li');
+          heading.textContent = label + ' (' + ids.size + ')';
+          relations.appendChild(heading);
+          nodes().filter(function (node) { return ids.has(node.id); }).forEach(function (node) {
+            var item = document.createElement('li');
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = node.dataset.path;
+            button.addEventListener('click', function () { select(node); });
+            item.appendChild(button);
+            relations.appendChild(item);
+          });
+        }
+        function select(node) {
+          clearSelection();
+          node.classList.add('selected');
+          highlight(new Set([node.id]));
+          detail.textContent = node.dataset.path;
+          var info = metadata[node.dataset.path];
+          fileFunction.hidden = false;
+          description.textContent = info.description;
+          document.getElementById('definition-count').textContent = '(' + info.definitions.length + ')';
+          info.definitions.forEach(function (definition) {
+            var item = document.createElement('li');
+            var name = document.createElement('code');
+            name.textContent = (definition.kind === 'class' ? 'class ' : '') + definition.name + (definition.kind === 'class' ? '' : '()');
+            item.appendChild(name);
+            item.appendChild(document.createTextNode(' — dòng ' + definition.line));
+            if (definition.doc) {
+              var note = document.createElement('div');
+              note.textContent = definition.doc;
+              item.appendChild(note);
+            }
+            definitions.appendChild(item);
+          });
+          if (!info.definitions.length) {
+            var empty = document.createElement('li');
+            empty.textContent = 'Không có định nghĩa hàm/lớp trong file này.';
+            definitions.appendChild(empty);
+          }
+          var dependencies = new Set();
+          var callers = new Set();
+          edges().forEach(function (edge) {
+            if (edge.dataset.from === node.id) { dependencies.add(edge.dataset.to); }
+            if (edge.dataset.to === node.id) { callers.add(edge.dataset.from); }
+          });
+          addRelation('File này import', dependencies);
+          addRelation('Được import bởi', callers);
+        }
+        function zoom(next, clientX, clientY) {
+          var container = canvas();
+          var drawing = svg();
+          var bounds = container.getBoundingClientRect();
+          var x = clientX === undefined ? container.clientWidth / 2 : clientX - bounds.left;
+          var y = clientY === undefined ? container.clientHeight / 2 : clientY - bounds.top;
+          next = Math.max(0.2, Math.min(3, next));
+          var ratio = next / scale;
+          var left = (container.scrollLeft + x) * ratio - x;
+          var top = (container.scrollTop + y) * ratio - y;
+          scale = next;
+          drawing.style.width = drawing.viewBox.baseVal.width * scale + 'px';
+          drawing.style.height = drawing.viewBox.baseVal.height * scale + 'px';
+          container.scrollLeft = left;
+          container.scrollTop = top;
+          document.getElementById('zoom-level').textContent = Math.round(scale * 100) + '%';
+        }
+        function fit() {
+          var container = canvas();
+          zoom(Math.min((container.clientWidth - 16) / svg().viewBox.baseVal.width, (container.clientHeight - 16) / svg().viewBox.baseVal.height));
+          container.scrollLeft = 0;
+          container.scrollTop = 0;
+        }
+        function reset() {
+          search.value = '';
+          clearSelection();
+          highlight(new Set());
+          fit();
+        }
+        ['data', 'tracking'].forEach(function (name) {
+          document.getElementById(name + '-choice').addEventListener('change', function () {
+            current = name;
+            reset();
+          });
+        });
+        document.querySelectorAll('.canvas').forEach(function (container) {
+          container.addEventListener('wheel', function (event) {
+            event.preventDefault();
+            zoom(scale * Math.exp(-Math.max(-200, Math.min(200, event.deltaY)) * 0.002), event.clientX, event.clientY);
+          }, {passive: false});
+          container.addEventListener('pointerdown', function (event) {
+            if (event.button !== 0 || event.pointerType === 'touch') { return; }
+            drag = {x: event.clientX, y: event.clientY, left: container.scrollLeft, top: container.scrollTop, moved: false, node: event.target.closest('.node')};
+            container.setPointerCapture(event.pointerId);
+          });
+          container.addEventListener('pointermove', function (event) {
+            if (!drag) { return; }
+            var dx = event.clientX - drag.x;
+            var dy = event.clientY - drag.y;
+            if (Math.abs(dx) + Math.abs(dy) > 5) { drag.moved = true; }
+            if (drag.moved) {
+              container.classList.add('dragging');
+              container.scrollLeft = drag.left - dx;
+              container.scrollTop = drag.top - dy;
+            }
+          });
+          container.addEventListener('pointerup', function (event) {
+            if (drag && !drag.moved && drag.node) { select(drag.node); }
+            drag = null;
+            container.classList.remove('dragging');
+            if (container.hasPointerCapture(event.pointerId)) { container.releasePointerCapture(event.pointerId); }
+          });
+          container.addEventListener('pointercancel', function () {
+            drag = null;
+            container.classList.remove('dragging');
+          });
+          container.addEventListener('click', function (event) {
+            var node = event.target.closest('.node');
+            if (node && !drag) { select(node); }
+          });
+          container.addEventListener('keydown', function (event) {
+            var node = event.target.closest('.node');
+            if (node && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              select(node);
+            }
+          });
+        });
+        search.addEventListener('input', function () {
+          clearSelection();
+          var query = search.value.trim().toLowerCase();
+          var matches = nodes().filter(function (node) {
+            var text = query.endsWith('.py') ? node.dataset.path : node.dataset.search;
+            return query && text.toLowerCase().includes(query);
+          });
+          highlight(new Set(matches.map(function (node) { return node.id; })));
+          if (query) { detail.textContent = matches.length + ' file khớp với “' + search.value + '”.'; }
+        });
+        document.getElementById('in').addEventListener('click', function () { zoom(scale * 1.25); });
+        document.getElementById('out').addEventListener('click', function () { zoom(scale / 1.25); });
+        document.getElementById('fit').addEventListener('click', fit);
+        document.getElementById('reset').addEventListener('click', reset);
+        reset();
+        document.querySelectorAll('button:disabled, input:disabled').forEach(function (control) { control.disabled = false; });
+        status.className = 'ready';
+        status.textContent = 'Tương tác đã sẵn sàng. Bấm file để xem imports, kéo để di chuyển, lăn chuột hoặc dùng +/− để zoom.';
+        document.documentElement.dataset.interactive = 'ready';
+      } catch (error) {
+        showError(error);
+      }
+    }());
+  </script>
+</body>
+</html>

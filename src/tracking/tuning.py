@@ -6,21 +6,43 @@ from pathlib import Path
 import pandas as pd
 
 from .calibration import resolve_calibration
-from .common import BASELINE, UPSTREAM, fingerprint, read_sequences, write_json
+from .common import (
+    BASELINE,
+    ROOT,
+    UPSTREAM,
+    environment_versions,
+    fingerprint,
+    read_sequences,
+    resolve_config,
+    sha256_file,
+    write_json,
+)
 from .evaluation import evaluate_run, evaluation_fingerprint
 from .runner import run_tracking
 
 SMOKE_SEQUENCES = ["MVI_20012", "MVI_39811", "MVI_63521"]
+# Same development partition as the DeepSORT and OC-SORT notebooks.
+TUNE_SEQUENCES = [
+    "MVI_20012",
+    "MVI_20051",
+    "MVI_20061",
+    "MVI_39771",
+    "MVI_39781",
+    "MVI_40991",
+    "MVI_63521",
+    "MVI_63554",
+]
+HOLDOUT_SEQUENCES = ["MVI_20052", "MVI_39811", "MVI_40732", "MVI_40871"]
 OFAT_VARIANTS = [
     ("conf_005", "conf", {"conf": 0.05}),
     ("conf_020", "conf", {"conf": 0.2}),
-    ("high_040", "high_score", {"high_score": 0.4}),
+    ("conf_030", "conf", {"conf": 0.3}),
+    ("high_070", "high_score", {"high_score": 0.7}),
     ("a_020", "association", {"a1": 20.0, "a2": 20.0}),
-    ("a_040", "association", {"a1": 40.0, "a2": 40.0}),
+    ("a_060", "association", {"a1": 60.0, "a2": 60.0}),
     ("w_001", "noise", {"wx": 1.0, "wy": 1.0}),
-    ("w_010", "noise", {"wx": 10.0, "wy": 10.0}),
-    ("vmax_015", "vmax", {"vmax": 15.0}),
-    ("age_060", "max_age", {"max_age": 60}),
+    ("vmax_005", "vmax", {"vmax": 0.5}),
+    ("age_015", "max_age", {"max_age": 15}),
 ]
 
 
@@ -41,6 +63,36 @@ def _val(dataset):
             "Validation metadata differs from the dataset manifest"
         )
     return selected
+
+
+def validation_groups(dataset):
+    """Reject a changed split before selecting any tracking parameters."""
+    if set(_val(dataset)) != set(TUNE_SEQUENCES + HOLDOUT_SEQUENCES):
+        raise ValueError(
+            "Expected the shared Tune-8 / Hold-out-4 validation split"
+        )
+    return sorted(TUNE_SEQUENCES), sorted(HOLDOUT_SEQUENCES)
+
+
+def _inputs(detections, selected):
+    """Bind an experiment to source CSV bytes rather than its folder name."""
+    folder = Path(detections)
+    return {
+        name: sha256_file(folder / name)
+        for name in [
+            "detection_handoff_config.json",
+            *[f"{s}.csv" for s in selected],
+        ]
+    }
+
+
+def _code(upstream):
+    """Fingerprint the mapper, lifecycle and upstream tracker code."""
+    files = [
+        *Path(__file__).parent.glob("*.py"),
+        *Path(upstream, "tracker").glob("*.py"),
+    ]
+    return {str(p.resolve()): sha256_file(p) for p in sorted(files)}
 
 
 def _preflight(calibration, selected, methods):
@@ -70,7 +122,8 @@ def _start(output, context, resume):
         previous = json.loads(path.read_text())
         if not resume or previous["fingerprint"] != identity:
             raise ValueError(
-                "Experiment inputs/calibration/protocol changed or resume disabled; use new output"
+                "Experiment inputs/calibration/protocol changed or resume "
+                "disabled; use new output"
             )
     elif output.exists() and any(output.iterdir()):
         raise FileExistsError("Experiment directory is not empty")
@@ -101,10 +154,13 @@ def _trial(
     upstream,
     resume,
     role,
+    fix_coasting=False,
 ):
-    key = fingerprint(dict(method=method, config=config))[:16]
+    key = fingerprint(
+        dict(method=method, config=config, fix_coasting=fix_coasting)
+    )[:16]
     run = Path(output) / "runs" / key
-    # Always ask the runner to verify provenance, even when a result already exists.
+    # Verify runner provenance even when a result already exists.
     manifest = run_tracking(
         dataset,
         detections,
@@ -115,6 +171,7 @@ def _trial(
         selected,
         resume,
         upstream,
+        fix_coasting=fix_coasting,
     )
     metrics = evaluate_run(dataset, run, upstream, selected)
     return dict(
@@ -149,7 +206,7 @@ def run_smoke(
     resume=True,
     config=None,
 ):
-    """Compare both reviewed camera methods on the same three complete videos."""
+    """Compare both reviewed camera methods on three complete videos."""
     upstream = Path(upstream or UPSTREAM)
     if set(SMOKE_SEQUENCES) - set(_val(dataset)):
         raise ValueError("Smoke sequences differ from the fixed val split")
@@ -201,7 +258,10 @@ def run_smoke(
                 r["method"]: r["runtime_seconds"] * val_frames / smoke_frames
                 for r in results
             },
-            limitations="Linear estimate from measured smoke tracking+I/O; excludes evaluation and cold CMC cache.",
+            limitations=(
+                "Linear estimate from measured smoke tracking+I/O; "
+                "excludes evaluation and cold CMC cache."
+            ),
         ),
     )
     manifest.update(status="complete", recommended_method=best["method"])
@@ -218,20 +278,57 @@ def tune(
     upstream=None,
     resume=True,
     max_trials=15,
+    config=None,
+    fix_coasting=True,
+    progress=False,
 ):
-    """One baseline, nine OFAT variants, one combination and four ablations."""
+    """Select on Tune-8 only; Hold-out-4 is reserved for confirmation."""
     if not isinstance(max_trials, int) or not 1 <= max_trials <= 15:
         raise ValueError("max_trials must be an integer in 1..15")
-    upstream, selected = Path(upstream or UPSTREAM), _val(dataset)
+    import yaml
+    from tqdm.auto import tqdm
+
+    upstream = Path(upstream or UPSTREAM)
+    selected, holdout = validation_groups(dataset)
+    if config is None:
+        config = yaml.safe_load(
+            (ROOT / "configs/tracking/val_e10.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
+    baseline_config = resolve_config(config)
     cameras = _preflight(calibration, selected, [method])
     context = dict(
         cameras=cameras,
         method=method,
         sequences=selected,
         evaluation=evaluation_fingerprint(dataset, upstream, selected),
+        detections=_inputs(detections, selected),
+        tuning_code=sha256_file(__file__),
+        tracking_code=_code(upstream),
+        environment=environment_versions(),
+        baseline=baseline_config,
+        variants=OFAT_VARIANTS,
+        fix_coasting=fix_coasting,
+        holdout_sequences=holdout,
+        selection="TrackEval combined HOTA, IDF1, fewer IDS, runtime",
     )
+    previous = Path(output) / "experiment.json"
+    if (Path(output) / "frozen_for_test/selection.json").is_file():
+        saved = json.loads(previous.read_text())
+        if not resume or saved["fingerprint"] != fingerprint(context):
+            raise ValueError(
+                "Frozen experiment changed; use a new output directory"
+            )
+        return saved
     output, manifest = _start(output, context, resume)
     history, unique = [], {}
+    bar = tqdm(
+        total=max_trials,
+        desc="Tune-8 configurations",
+        unit="trial",
+        disable=not progress,
+    )
 
     def execute(role, config):
         if len(history) >= max_trials:
@@ -247,6 +344,7 @@ def tune(
             upstream,
             resume or bool(history),
             role,
+            fix_coasting=fix_coasting,
         )
         history.append(result)
         unique[result["config_id"]] = result
@@ -264,22 +362,34 @@ def tune(
         ).to_csv(output / "trials.csv", index=False)
         write_json(
             output / "best_config.json",
-            dict(method=method, **ordered[0], dataset_role="development"),
+            dict(
+                method=method,
+                **ordered[0],
+                fix_coasting=fix_coasting,
+                dataset_role="val_tune8",
+            ),
         )
+        (output / "best_config.yaml").write_text(
+            yaml.safe_dump(ordered[0]["config"], sort_keys=True),
+            encoding="utf-8",
+        )
+        bar.update(1)
+        bar.set_postfix(HOTA=f"{result['HOTA']:.3f}", role=role)
         print(
-            f"[TUNE] {len(history)}/15 {role}: HOTA={result['HOTA']:.3f}, IDF1={result['IDF1']:.3f}",
+            f"[TUNE] {len(history)}/15 {role}: "
+            f"HOTA={result['HOTA']:.3f}, IDF1={result['IDF1']:.3f}",
             flush=True,
         )
         return result
 
     try:
-        baseline = execute("baseline", BASELINE)
+        baseline = execute("baseline", baseline_config)
         tested = []
         for role, group, change in OFAT_VARIANTS:
-            trial = execute(role, {**BASELINE, **change})
+            trial = execute(role, {**baseline_config, **change})
             if trial is not None:
                 tested.append((group, change, trial))
-        combined = dict(BASELINE)
+        combined = dict(baseline_config)
         for group in dict.fromkeys(g for g, _, _ in tested):
             improving = [
                 (change, r)
@@ -291,15 +401,18 @@ def tune(
                 combined.update(change)
         reference = execute("combined_parameters", combined)
         if reference:
-            enabled = {}
+            switches = {}
             for option in ["hp", "interpolation", "cmc"]:
                 trial = execute(
-                    f"ablation_{option}", {**combined, option: True}
+                    f"ablation_{option}",
+                    {**combined, option: not combined[option]},
                 )
-                enabled[option] = bool(
-                    trial and trial["HOTA"] > reference["HOTA"]
+                switches[option] = (
+                    not combined[option]
+                    if trial and trial["HOTA"] > reference["HOTA"]
+                    else combined[option]
                 )
-            execute("ablation_combined_improvements", {**combined, **enabled})
+            execute("ablation_combined_improvements", {**combined, **switches})
         manifest.update(
             status="complete",
             trial_slots=len(history),
@@ -313,5 +426,112 @@ def tune(
         )
         write_json(output / "experiment.json", manifest)
         raise
+    finally:
+        bar.close()
     write_json(output / "experiment.json", manifest)
+    return manifest
+
+
+def confirm_validation(
+    dataset, detections, calibration, output, upstream=None, progress=False
+):
+    """Freeze the Tune-8 winner before comparing it on Hold-out-4."""
+    import shutil
+    import yaml
+    from tqdm.auto import tqdm
+
+    output, upstream = Path(output), Path(upstream or UPSTREAM)
+    selected, holdout = validation_groups(dataset)
+    experiment = json.loads((output / "experiment.json").read_text())
+    context = experiment["context"]
+    if (
+        experiment["status"] != "complete"
+        or not experiment["full_schedule_completed"]
+    ):
+        raise ValueError("Complete all 15 Tune-8 slots before confirmation")
+    if (
+        context["sequences"] != selected
+        or context["detections"] != _inputs(detections, selected)
+        or context["tuning_code"] != sha256_file(__file__)
+        or context["tracking_code"] != _code(upstream)
+        or context["environment"] != environment_versions()
+        or context["evaluation"]
+        != evaluation_fingerprint(dataset, upstream, selected)
+        or context["cameras"]
+        != _preflight(calibration, selected, [context["method"]])
+    ):
+        raise ValueError(
+            "Tune-8 inputs changed after selection; use a new experiment"
+        )
+    winner = experiment["best"]
+    frozen = output / "frozen_for_test"
+    selection = dict(
+        experiment_fingerprint=experiment["fingerprint"],
+        config_id=winner["config_id"],
+        config=winner["config"],
+        method=context["method"],
+        fix_coasting=context["fix_coasting"],
+        tuning_sequences=selected,
+        confirmation_sequences=holdout,
+        selection_metric="TrackEval combined HOTA on Tune-8 only",
+        calibration_sha256=sha256_file(calibration),
+        handoff_sha256=sha256_file(
+            Path(detections) / "detection_handoff_config.json"
+        ),
+        test_executed_by_this_experiment=False,
+    )
+    lock = frozen / "selection.json"
+    if lock.is_file() and json.loads(lock.read_text()) != selection:
+        raise ValueError("Frozen selection changed; use a new experiment")
+    # Persist the selection before reading any Hold-out-4 metrics.
+    write_json(lock, selection)
+    (frozen / "ucmc_frozen_for_test.yaml").write_text(
+        yaml.safe_dump(winner["config"], sort_keys=True), encoding="utf-8"
+    )
+    shutil.copy2(calibration, frozen / "calibration.json")
+    shutil.copy2(
+        Path(detections) / "detection_handoff_config.json",
+        frozen / "detection_handoff.json",
+    )
+    cameras = _preflight(calibration, holdout, [context["method"]])
+    confirmation_context = dict(
+        selection=selection,
+        cameras=cameras,
+        detections=_inputs(detections, holdout),
+        evaluation=evaluation_fingerprint(dataset, upstream, holdout),
+    )
+    target, manifest = _start(output / "holdout", confirmation_context, True)
+    jobs = [("baseline", context["baseline"]), ("selected", winner["config"])]
+    results = []
+    try:
+        for role, config in tqdm(
+            jobs, desc="Hold-out-4 confirmation", disable=not progress
+        ):
+            results.append(
+                _trial(
+                    dataset,
+                    detections,
+                    calibration,
+                    target,
+                    config,
+                    context["method"],
+                    holdout,
+                    upstream,
+                    True,
+                    role,
+                    fix_coasting=context["fix_coasting"],
+                )
+            )
+        pd.DataFrame(
+            [{k: v for k, v in r.items() if k != "config"} for r in results]
+        ).to_csv(target / "comparison.csv", index=False)
+        manifest.update(
+            status="complete", results=results, selection_changed=False
+        )
+    except Exception as exc:
+        manifest.update(status="failed", error=str(exc))
+        write_json(target / "experiment.json", manifest)
+        raise
+    write_json(target / "experiment.json", manifest)
+    write_json(frozen / "confirmation.json", manifest)
     return manifest
