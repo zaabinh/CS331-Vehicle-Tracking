@@ -22,6 +22,7 @@ from src.tracking.evaluation import GT_COLUMNS
 from src.tracking.tuning import (
     HOLDOUT_SEQUENCES,
     TUNE_SEQUENCES,
+    TRIAL_SLOTS,
     _trial,
     confirm_validation,
     tune,
@@ -59,9 +60,7 @@ class ValidationTuningTests(unittest.TestCase):
     def trial(self, *args, **kwargs):
         config, selected, role = args[4], args[6], args[9]
         if set(selected) == set(HOLDOUT_SEQUENCES):
-            self.assertTrue(
-                (self.output / "frozen_for_test/selection.json").is_file()
-            )
+            self.assertTrue((self.output / "frozen_for_test/selection.json").is_file())
         else:
             self.assertEqual(set(selected), set(TUNE_SEQUENCES))
         self.assertTrue(kwargs["fix_coasting"])
@@ -96,15 +95,13 @@ class ValidationTuningTests(unittest.TestCase):
     def test_select_then_freeze_then_confirm_without_reselection(self):
         cameras, metrics, trials = self.patches()
         with cameras, metrics, trials:
-            result = tune(
-                self.dataset, self.det, self.calibration, self.output
-            )
-            self.assertEqual(len(self.calls), 15)
+            result = tune(self.dataset, self.det, self.calibration, self.output)
+            self.assertEqual(len(self.calls), TRIAL_SLOTS)
             chosen = result["best"]["config"]
             confirmation = confirm_validation(
                 self.dataset, self.det, self.calibration, self.output
             )
-            self.assertEqual(len(self.calls), 17)
+            self.assertEqual(len(self.calls), TRIAL_SLOTS + 2)
             self.assertFalse(confirmation["selection_changed"])
             selection = json.loads(
                 (self.output / "frozen_for_test/selection.json").read_text()
@@ -113,11 +110,9 @@ class ValidationTuningTests(unittest.TestCase):
             self.assertFalse(selection["test_executed_by_this_experiment"])
             # Re-running the notebook cannot re-rank an already-frozen winner.
             tune(self.dataset, self.det, self.calibration, self.output)
-            self.assertEqual(len(self.calls), 17)
+            self.assertEqual(len(self.calls), TRIAL_SLOTS + 2)
             (self.det / f"{TUNE_SEQUENCES[0]}.csv").write_text("changed")
-            with self.assertRaisesRegex(
-                ValueError, "Frozen experiment changed"
-            ):
+            with self.assertRaisesRegex(ValueError, "Frozen experiment changed"):
                 tune(self.dataset, self.det, self.calibration, self.output)
 
     def test_partial_search_cannot_confirm_and_wrong_split_is_rejected(self):
@@ -130,7 +125,7 @@ class ValidationTuningTests(unittest.TestCase):
                 self.output,
                 max_trials=1,
             )
-            with self.assertRaisesRegex(ValueError, "all 15"):
+            with self.assertRaisesRegex(ValueError, "all 25"):
                 confirm_validation(
                     self.dataset, self.det, self.calibration, self.output
                 )
@@ -157,9 +152,7 @@ class ValidationTuningTests(unittest.TestCase):
         with patch(
             "src.tracking.tuning.run_tracking",
             return_value={"runtime_seconds": 1},
-        ) as runner, patch(
-            "src.tracking.tuning.evaluate_run", return_value=scores
-        ):
+        ) as runner, patch("src.tracking.tuning.evaluate_run", return_value=scores):
             _trial(
                 self.dataset,
                 self.det,
@@ -229,17 +222,13 @@ class ValidationTuningTests(unittest.TestCase):
             )
             for s in names
         ]
-        pd.DataFrame(rows).to_csv(
-            self.dataset / "metadata/sequences.csv", index=False
-        )
+        pd.DataFrame(rows).to_csv(self.dataset / "metadata/sequences.csv", index=False)
         annotated, gt = [], []
         for sequence in names:
             folder = self.dataset / "tracking" / sequence / "img1"
             folder.mkdir(parents=True)
             for frame in range(1, 7):
-                Image.new("RGB", (200, 100), "gray").save(
-                    folder / f"{frame:06d}.jpg"
-                )
+                Image.new("RGB", (200, 100), "gray").save(folder / f"{frame:06d}.jpg")
                 annotated.append(dict(sequence=sequence, frame_id=frame))
                 gt.append(
                     dict(
@@ -282,9 +271,7 @@ class ValidationTuningTests(unittest.TestCase):
         )
         record["evidence"] = "Synthetic known rectangle"
         for sequence in names:
-            save_calibration(
-                registry, sequence, record, True, "Synthetic test"
-            )
+            save_calibration(registry, sequence, record, True, "Synthetic test")
         result = tune(
             self.dataset,
             self.det,

@@ -21,7 +21,8 @@ COLORS = {
 
 
 def diagnose(
-    gt, pred, annotated, num_frames, regions, width, height, protocol_version=2
+    gt, pred, annotated, num_frames, regions, width, height, protocol_version=2,
+    class_mode="class_aware",
 ):
     """Reproduce CLEAR matching at IoU 0.7 and retain frame-level evidence.
 
@@ -30,6 +31,11 @@ def diagnose(
     """
     gt, pred = gt.copy(), pred.copy().reset_index(drop=True)
     raw_gt = gt.copy()
+    if class_mode not in ("class_aware", "class_agnostic"):
+        raise ValueError(f"Unsupported class mode: {class_mode}")
+    if class_mode == "class_agnostic":
+        # Collapse copies only; the original CSV labels remain unchanged.
+        gt["class_id"], pred["class_id"] = 0, 0
     if protocol_version not in (1, 2):
         raise ValueError(f"Unsupported protocol version: {protocol_version}")
     if protocol_version == 2:
@@ -60,7 +66,7 @@ def diagnose(
         }
 
     empty = (np.empty(0, int), np.empty((0, 4)), np.empty(0, int))
-    for class_id in CLASS_NAMES:
+    for class_id in ([0] if class_mode == "class_agnostic" else CLASS_NAMES):
         gg = frame_arrays(gt[gt.class_id == class_id])
         pp = frame_arrays(active[active.class_id == class_id])
         previous, last, last_frame = {}, {}, {}
@@ -165,6 +171,7 @@ def diagnose(
     return dict(
         raw_gt=raw_gt,
         protocol_version=protocol_version,
+        class_mode=class_mode,
         gt=gt,
         pred=pred,
         events=events,
@@ -223,7 +230,11 @@ def draw_frame(path, result, frame, title="", class_id=None):
         matches = event[event.pred_index.eq(index)]
         kind = matches.iloc[0].kind if len(matches) else "excluded"
         color = COLORS[kind]
-        label = f"P{int(row.track_id)} {CLASS_NAMES[int(row.class_id)]}"
+        category = (
+            "vehicle" if result.get("class_mode") == "class_agnostic"
+            else CLASS_NAMES[int(row.class_id)]
+        )
+        label = f"P{int(row.track_id)} {category}"
         if kind == "IDS":
             label += (
                 f" IDS {int(matches.iloc[0].previous_pred_id)}->{int(row.track_id)}"

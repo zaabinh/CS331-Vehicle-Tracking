@@ -14,13 +14,52 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 import pandas as pd
+import numpy as np
+import yaml
 
 from src.tracking.common import read_sequences, sha256_file, write_json
-from src.tracking.evaluation import evaluate_run, evaluation_fingerprint
+from src.tracking.evaluation import (
+    _metrics,
+    _summary,
+    evaluate_run,
+    evaluation_fingerprint,
+)
 from src.tracking.runner import run_tracking
-from src.tracking.subsets import aggregate_saved, difficulty_lists
+from src.tracking.subsets import difficulty_lists
+from src.tracking.tuning import _code
 
 METRICS = ["HOTA", "IDF1", "MOTA", "AssA", "DetA", "FP", "FN", "IDS", "Frag"]
+
+
+def aggregate_saved(directory, sequences):
+    """Combine saved single-vehicle metric internals for a test subset."""
+    directory = Path(directory)
+
+    def restore(value):
+        if isinstance(value, list):
+            return np.asarray(value)
+        if isinstance(value, dict):
+            return {key: restore(item) for key, item in value.items()}
+        return value
+
+    results = restore(json.loads((directory / "metrics.json").read_text()))
+    combined = {
+        key: metric.combine_sequences(
+            {s: results[s]["vehicle"][key] for s in sequences}
+        )
+        for key, metric in _metrics(ROOT / "UCMC/UCMCTrack").items()
+    }
+    table = (
+        pd.read_csv(directory / "per_sequence.csv").set_index("sequence").loc[sequences]
+    )
+    return dict(
+        **_summary(combined),
+        sequences=sequences,
+        frames=int(table.num_frames.sum()),
+        evaluated_frames=int(table.evaluated_frames.sum()),
+        evaluated_gt_count=int(table.evaluated_gt_count.sum()),
+        sequence_mean=table[["HOTA", "IDF1", "MOTA", "AssA", "DetA"]].mean().to_dict(),
+    )
 
 
 def main():
@@ -29,21 +68,26 @@ def main():
         "--dataset", type=Path, default=ROOT / "outputs/ua_detrac/dataset_v1.1"
     )
     parser.add_argument(
-        "--detections", type=Path, default=ROOT / "outputs/detections_full_yolo26l_E17"
+        "--detections",
+        type=Path,
+        default=ROOT / "outputs/detections_E10-yolo26l-full-masked-rfs_best_nmsTrue",
     )
     parser.add_argument(
         "--selection",
         type=Path,
-        default=ROOT / "outputs/tracking/refinement_v3/best_config.json",
+        default=ROOT
+        / "outputs/tracking/val_E10_singleclass_v2/frozen_for_test/selection.json",
     )
     parser.add_argument(
         "--calibration",
         type=Path,
-        default=ROOT / "outputs/tracking/test_calibration_draft/registry.json",
+        default=ROOT
+        / "outputs/tracking/val_E10_singleclass_v2/frozen_for_test/calibration.json",
     )
     parser.add_argument("--toolkit", type=Path, default=ROOT / "data/raw/Toolkit")
+    parser.add_argument("--upload-receipt", type=Path, required=True)
     parser.add_argument(
-        "--output", type=Path, default=ROOT / "outputs/tracking/test_final_v3"
+        "--output", type=Path, default=ROOT / "outputs/tracking/test_E10_singleclass_v2"
     )
     args = parser.parse_args()
     metadata = read_sequences(args.dataset)
@@ -51,7 +95,37 @@ def main():
     if len(sequences) != 40:
         raise ValueError("Require the fixed 40-sequence test split")
     selected = json.loads(args.selection.read_text())
-    expected = evaluation_fingerprint(args.dataset, selected=sequences)
+    confirmation = json.loads((args.selection.parent / "confirmation.json").read_text())
+    experiment = json.loads(
+        (args.selection.parent.parent / "experiment.json").read_text()
+    )
+    receipt = json.loads(args.upload_receipt.read_text())
+    config = yaml.safe_load(
+        (args.selection.parent / "ucmc_frozen_for_test.yaml").read_text()
+    )
+    if (
+        confirmation["status"] != "complete"
+        or confirmation["selection_changed"]
+        or selected != confirmation["context"]["selection"]
+        or config != selected["config"]
+        or selected["evaluation_class_mode"] != "class_agnostic"
+        or experiment["fingerprint"] != selected["experiment_fingerprint"]
+        or experiment["context"]["tracking_code"] != _code(ROOT / "UCMC/UCMCTrack")
+        or selected["calibration_sha256"] != sha256_file(args.calibration)
+        or selected["handoff_sha256"]
+        != sha256_file(args.detections / "detection_handoff_config.json")
+    ):
+        raise ValueError("Frozen validation changed or confirmation incomplete")
+    if (
+        not receipt.get("validation_uploaded")
+        or not receipt.get("verified_remote_md5")
+        or receipt["frozen_selection_sha256"] != sha256_file(args.selection)
+        or receipt["archive_sha256"] != sha256_file(receipt["archive_path"])
+    ):
+        raise ValueError("Upload and verify frozen validation before test")
+    expected = evaluation_fingerprint(
+        args.dataset, selected=sequences, class_mode="class_agnostic"
+    )
     groups, audits = {}, {}
     for system, folder in [
         ("tracking", "DETRAC-Test-Tra"),
@@ -66,13 +140,14 @@ def main():
         config=selected["config"],
         fix_coasting=selected["fix_coasting"],
         selection_sha256=sha256_file(args.selection),
+        upload_receipt_sha256=sha256_file(args.upload_receipt),
         calibration_sha256=sha256_file(args.calibration),
         evaluation_fingerprint=expected,
         sequences=sequences,
         difficulty=groups,
         difficulty_sources=audits,
         test_metrics_used_for_selection=False,
-        calibration_review="10 reviewed, 30 new drafts; provisional test geometry",
+        calibration_review="Reviewed calibration required for all test sequences",
     )
     args.output.mkdir(parents=True, exist_ok=True)
     handler = logging.FileHandler(args.output / "run.log", encoding="utf-8")
@@ -94,7 +169,7 @@ def main():
         sequences=sequences,
         resume=True,
         fix_coasting=selected["fix_coasting"],
-        allow_unreviewed=True,
+        method=selected["method"],
     )
     path = run / "evaluation/summary.json"
     result = json.loads(path.read_text()) if path.exists() else None
@@ -104,7 +179,9 @@ def main():
         or result.get("evaluation_fingerprint") != expected
         or result.get("prediction_checksums") != checksums
     ):
-        result = evaluate_run(args.dataset, run, sequences=sequences)
+        result = evaluate_run(
+            args.dataset, run, sequences=sequences, class_mode="class_agnostic"
+        )
     recombined = aggregate_saved(run / "evaluation", sequences)
     for key in METRICS:
         if abs(recombined[key] - result[key]) > 1e-9:
@@ -112,6 +189,8 @@ def main():
     rows = []
     for system, membership in groups.items():
         for level, names in membership.items():
+            if not names:
+                continue
             subset = aggregate_saved(run / "evaluation", names)
             write_json(args.output / "difficulty" / system / f"{level}.json", subset)
             rows.append(
@@ -135,6 +214,8 @@ def main():
             selection_locked_before_test=True,
             saved_aggregation_matches=True,
             calibration_reviewed=manifest["provenance"]["calibration_reviewed"],
+            evaluation_class_mode="class_agnostic",
+            sequence_mean=result["sequence_mean"],
             **{key: result[key] for key in METRICS},
         ),
     )

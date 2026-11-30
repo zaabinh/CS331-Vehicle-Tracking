@@ -43,7 +43,22 @@ OFAT_VARIANTS = [
     ("w_001", "noise", {"wx": 1.0, "wy": 1.0}),
     ("vmax_005", "vmax", {"vmax": 0.5}),
     ("age_015", "max_age", {"max_age": 15}),
+    ("conf_015", "conf", {"conf": 0.15}),
+    ("conf_025", "conf", {"conf": 0.25}),
+    ("conf_040", "conf", {"conf": 0.4}),
+    ("high_040", "high_score", {"high_score": 0.4}),
+    ("high_080", "high_score", {"high_score": 0.8}),
+    ("a_080", "association", {"a1": 80.0, "a2": 80.0}),
+    ("w_003", "noise", {"wx": 3.0, "wy": 3.0}),
+    ("age_020", "max_age", {"max_age": 20}),
+    ("age_045", "max_age", {"max_age": 45}),
+    ("age_060", "max_age", {"max_age": 60}),
 ]
+TRIAL_SLOTS = len(OFAT_VARIANTS) + 6
+SELECTION_POLICY = (
+    "Class-agnostic Tune-8 sequence-mean HOTA rounded to 0.01, "
+    "mean IDF1, mean MOTA, fewer IDS, lower HOTA standard deviation"
+)
 
 
 def _val(dataset):
@@ -135,9 +150,11 @@ def _start(output, context, resume):
 
 def _rank(result):
     return (
-        -result["HOTA"],
+        -round(result["HOTA"], 2),
         -result["IDF1"],
+        -result["MOTA"],
         result["IDS"],
+        result.get("HOTA_std", 0),
         result["runtime_seconds"],
         result["config_id"],
     )
@@ -155,6 +172,8 @@ def _trial(
     resume,
     role,
     fix_coasting=False,
+    evaluation_mode="class_aware",
+    sequence_mean=False,
 ):
     key = fingerprint(
         dict(method=method, config=config, fix_coasting=fix_coasting)
@@ -173,14 +192,17 @@ def _trial(
         upstream,
         fix_coasting=fix_coasting,
     )
-    metrics = evaluate_run(dataset, run, upstream, selected)
+    metrics = evaluate_run(
+        dataset, run, upstream, selected, class_mode=evaluation_mode
+    )
+    scores = {**metrics, **metrics.get("sequence_mean", {})} if sequence_mean else metrics
     return dict(
         config_id=key,
         role=role,
         config=config,
         run_dir=str(run.resolve()),
         **{
-            name: metrics[name]
+            name: scores[name]
             for name in [
                 "HOTA",
                 "IDF1",
@@ -193,6 +215,10 @@ def _trial(
                 "Frag",
             ]
         },
+        HOTA_std=metrics.get("sequence_hota_std", 0),
+        combined_HOTA=metrics["HOTA"],
+        combined_IDF1=metrics["IDF1"],
+        evaluation_class_mode=evaluation_mode,
         runtime_seconds=manifest["runtime_seconds"],
     )
 
@@ -277,14 +303,14 @@ def tune(
     method="homography",
     upstream=None,
     resume=True,
-    max_trials=15,
+    max_trials=TRIAL_SLOTS,
     config=None,
     fix_coasting=True,
     progress=False,
 ):
     """Select on Tune-8 only; Hold-out-4 is reserved for confirmation."""
-    if not isinstance(max_trials, int) or not 1 <= max_trials <= 15:
-        raise ValueError("max_trials must be an integer in 1..15")
+    if not isinstance(max_trials, int) or not 1 <= max_trials <= TRIAL_SLOTS:
+        raise ValueError(f"max_trials must be an integer in 1..{TRIAL_SLOTS}")
     import yaml
     from tqdm.auto import tqdm
 
@@ -302,7 +328,9 @@ def tune(
         cameras=cameras,
         method=method,
         sequences=selected,
-        evaluation=evaluation_fingerprint(dataset, upstream, selected),
+        evaluation=evaluation_fingerprint(
+            dataset, upstream, selected, class_mode="class_agnostic"
+        ),
         detections=_inputs(detections, selected),
         tuning_code=sha256_file(__file__),
         tracking_code=_code(upstream),
@@ -311,7 +339,9 @@ def tune(
         variants=OFAT_VARIANTS,
         fix_coasting=fix_coasting,
         holdout_sequences=holdout,
-        selection="TrackEval combined HOTA, IDF1, fewer IDS, runtime",
+        selection=SELECTION_POLICY,
+        evaluation_class_mode="class_agnostic",
+        planned_slots=TRIAL_SLOTS,
     )
     previous = Path(output) / "experiment.json"
     if (Path(output) / "frozen_for_test/selection.json").is_file():
@@ -345,6 +375,8 @@ def tune(
             resume or bool(history),
             role,
             fix_coasting=fix_coasting,
+            evaluation_mode="class_agnostic",
+            sequence_mean=True,
         )
         history.append(result)
         unique[result["config_id"]] = result
@@ -376,7 +408,7 @@ def tune(
         bar.update(1)
         bar.set_postfix(HOTA=f"{result['HOTA']:.3f}", role=role)
         print(
-            f"[TUNE] {len(history)}/15 {role}: "
+            f"[TUNE] {len(history)}/{TRIAL_SLOTS} {role}: "
             f"HOTA={result['HOTA']:.3f}, IDF1={result['IDF1']:.3f}",
             flush=True,
         )
@@ -417,7 +449,7 @@ def tune(
             status="complete",
             trial_slots=len(history),
             unique_configurations=len(unique),
-            full_schedule_completed=len(history) == 15,
+            full_schedule_completed=len(history) == TRIAL_SLOTS,
             best=sorted(unique.values(), key=_rank)[0],
         )
     except Exception as exc:
@@ -448,7 +480,7 @@ def confirm_validation(
         experiment["status"] != "complete"
         or not experiment["full_schedule_completed"]
     ):
-        raise ValueError("Complete all 15 Tune-8 slots before confirmation")
+        raise ValueError(f"Complete all {TRIAL_SLOTS} Tune-8 slots before confirmation")
     if (
         context["sequences"] != selected
         or context["detections"] != _inputs(detections, selected)
@@ -456,7 +488,9 @@ def confirm_validation(
         or context["tracking_code"] != _code(upstream)
         or context["environment"] != environment_versions()
         or context["evaluation"]
-        != evaluation_fingerprint(dataset, upstream, selected)
+        != evaluation_fingerprint(
+            dataset, upstream, selected, class_mode="class_agnostic"
+        )
         or context["cameras"]
         != _preflight(calibration, selected, [context["method"]])
     ):
@@ -473,7 +507,8 @@ def confirm_validation(
         fix_coasting=context["fix_coasting"],
         tuning_sequences=selected,
         confirmation_sequences=holdout,
-        selection_metric="TrackEval combined HOTA on Tune-8 only",
+        selection_metric=SELECTION_POLICY,
+        evaluation_class_mode="class_agnostic",
         calibration_sha256=sha256_file(calibration),
         handoff_sha256=sha256_file(
             Path(detections) / "detection_handoff_config.json"
@@ -498,7 +533,9 @@ def confirm_validation(
         selection=selection,
         cameras=cameras,
         detections=_inputs(detections, holdout),
-        evaluation=evaluation_fingerprint(dataset, upstream, holdout),
+        evaluation=evaluation_fingerprint(
+            dataset, upstream, holdout, class_mode="class_agnostic"
+        ),
     )
     target, manifest = _start(output / "holdout", confirmation_context, True)
     jobs = [("baseline", context["baseline"]), ("selected", winner["config"])]
@@ -520,6 +557,8 @@ def confirm_validation(
                     True,
                     role,
                     fix_coasting=context["fix_coasting"],
+                    evaluation_mode="class_agnostic",
+                    sequence_mean=True,
                 )
             )
         pd.DataFrame(

@@ -104,7 +104,8 @@ def _metrics(upstream):
     }
 
 
-def evaluation_fingerprint(dataset, upstream=UPSTREAM, selected=None):
+def evaluation_fingerprint(dataset, upstream=UPSTREAM, selected=None,
+                           class_mode="class_aware"):
     """Cover the GT, masks, protocol and metric implementations in cache keys."""
     dataset, upstream = Path(dataset), Path(upstream or UPSTREAM)
     paths = [
@@ -130,6 +131,7 @@ def evaluation_fingerprint(dataset, upstream=UPSTREAM, selected=None):
     return fingerprint(
         dict(
             protocol=PROTOCOL,
+            class_mode=class_mode,
             sequences=selected,
             checksums=[sha256_file(path) for path in paths],
         )
@@ -254,8 +256,12 @@ def _plain(value):
     return value
 
 
-def evaluate_run(dataset, run_dir, upstream=None, sequences=None, output_dir=None):
-    """Evaluate a saved class-aware tracking run with the explicit project protocol."""
+def evaluate_run(dataset, run_dir, upstream=None, sequences=None, output_dir=None,
+                 class_mode="class_aware"):
+    """Evaluate vehicle trajectories, optionally keeping the four classes separate."""
+    if class_mode not in ("class_aware", "class_agnostic"):
+        raise ValueError("Unknown evaluation class_mode")
+    classes = CLASS_NAMES if class_mode == "class_aware" else {0: "vehicle"}
     started = time.perf_counter()
     dataset, run_dir, upstream = (
         Path(dataset),
@@ -285,7 +291,7 @@ def evaluate_run(dataset, run_dir, upstream=None, sequences=None, output_dir=Non
         [],
         [],
     )
-    activity = {name: 0 for name in CLASS_NAMES.values()}
+    activity = {name: 0 for name in classes.values()}
     for index, sequence in enumerate(selected, 1):
         logging.info("Evaluating %s (%d/%d)", sequence, index, len(selected))
         info = metadata.loc[sequence]
@@ -313,8 +319,12 @@ def evaluate_run(dataset, run_dir, upstream=None, sequences=None, output_dir=Non
         gt = filter_evaluation_boxes(gt, regions, info.width, info.height)
         pred = filter_evaluation_boxes(pred, regions, info.width, info.height)
         removed = pred_count - len(pred)
+        if class_mode == "class_agnostic":
+            # Collapse labels only for evaluation; retain source tracks and IDs.
+            gt["class_id"] = 0
+            pred["class_id"] = 0
         results = {}
-        for class_id, name in CLASS_NAMES.items():
+        for class_id, name in classes.items():
             g, p = gt[gt.class_id == class_id], pred[pred.class_id == class_id]
             activity[name] += len(g) + len(p)
             data = _metric_data(g, p, frames)
@@ -345,22 +355,30 @@ def evaluate_run(dataset, run_dir, upstream=None, sequences=None, output_dir=Non
             )
             for key, metric in metrics.items()
         }
-        for name in CLASS_NAMES.values()
+        for name in classes.values()
     }
     active = {name: result for name, result in combined.items() if activity[name]}
     class_rows = [
         dict(class_id=i, class_name=name, **_summary(combined[name]))
-        for i, name in CLASS_NAMES.items()
+        for i, name in classes.items()
     ]
     result = dict(
         **_summary(_combine(metrics, combined)),
+        sequence_mean={
+            key: float(np.mean([row[key] for row in sequence_rows]))
+            for key in ("HOTA", "IDF1", "MOTA", "AssA", "DetA")
+        },
+        sequence_hota_std=float(np.std([row["HOTA"] for row in sequence_rows])),
+        class_mode=class_mode,
         macro_average=_summary(_combine(metrics, active or combined, macro=True)),
         per_class=class_rows,
         sequences=selected,
         sequence_count=len(selected),
         evaluated_frame_count=len(frame_rows),
         runtime_seconds=manifest.get("runtime_seconds"),
-        evaluation_fingerprint=evaluation_fingerprint(dataset, upstream, selected),
+        evaluation_fingerprint=evaluation_fingerprint(
+            dataset, upstream, selected, class_mode=class_mode
+        ),
         prediction_checksums={
             s: sha256_file(run_dir / "tracks" / f"{s}.csv") for s in selected
         },
@@ -384,11 +402,11 @@ def evaluate_run(dataset, run_dir, upstream=None, sequences=None, output_dir=Non
                 **_summary(all_results[sequence][name]),
             )
             for sequence in selected
-            for class_id, name in CLASS_NAMES.items()
+            for class_id, name in classes.items()
         ]
     ).to_csv(output / "per_sequence_class.csv", index=False)
     pd.DataFrame(frame_rows).to_csv(output / "frame_map.csv", index=False)
-    write_json(output / "protocol.json", PROTOCOL)
+    write_json(output / "protocol.json", {**PROTOCOL, "class_mode": class_mode})
     write_json(output / "metrics.json", _plain(all_results))
     write_json(output / "summary.json", result)
     return result

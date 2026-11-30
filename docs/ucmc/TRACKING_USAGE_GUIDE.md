@@ -1,3 +1,5 @@
+> Chạy lại UCMC Before/After và xem kết quả cuối tại [TRACKING_FINAL_REPORT.md](TRACKING_FINAL_REPORT.md). Notebook mới: `notebooks/tracking/04_ucmc_before_after_test.ipynb`; notebook phân tích lỗi `03_tracking_case_analysis.ipynb` đã chuyển sang test E10, một vehicle class.
+
 # H??ng d?n UCMCTrack tr?n UA-DETRAC v?i detections E10
 
 Pipeline hi?n t?i d?ng dataset canonical `dataset_v1.1`, detections
@@ -44,11 +46,12 @@ cache E17/E18 nh? th? n? thu?c E10.
 
 1. Ch?y c?c cell m?i tr??ng, settings v? preflight trong notebook 02. Ki?m tra
    ??ng E10 handoff, 12 camera reviewed v? timeline 25 FPS.
-2. Ch?y 15 slot tr?n Tune-8. Baseline ? `configs/tracking/val_e10.yaml`, xu?t ph?t
+2. Ch?y 25 slot tr?n Tune-8. Baseline ? `configs/tracking/val_e10.yaml`, xu?t ph?t
    t? setup E17 tr??c ??y, ch?a ph?i c?u h?nh t?t nh?t E10. Kh?ng n?p winner t?
    th? nghi?m train c?.
-3. ??c leaderboard, per-sequence v? per-class. HOTA t?ng h?p d?ng h?m combine
-   c?a TrackEval, kh?ng l?y trung b?nh HOTA video l?m ?i?m ch?nh.
+3. Selection now uses one vehicle class: sequence-mean HOTA rounded to 0.01,
+   then mean IDF1, mean MOTA, fewer IDS and lower HOTA standard deviation.
+   Combined TrackEval scores are reported separately.
 4. Ch?y cell freeze/confirm: l?u winner tr??c khi ch?m baseline/winner tr?n
    Hold-out-4. Kh?ng ch?n l?i tham s? b?ng ?i?m hold-out.
 5. Ki?m tra `frozen_for_test/confirmation.json` c? `status=complete`; sau ?? m?i
@@ -92,7 +95,7 @@ c?n mu?n resume b?ng c?ng code fingerprint.
 | `gmc.py`, `_Provider` | ??c l??ng affine previous?current tr?n n?n v? b? d? ?o?n chuy?n ??ng; cache theo input |
 | `stabilize.py` | T?y ch?n homography theo frame tham chi?u; kh?ng b?t ??ng th?i v?i CMC; baseline E10 ?? t?t |
 | `trace.py` | Quan s?t cost th?t t?i high/low/tentative association tr?n c?a s? val; kh?ng s?a cost |
-| `evaluation.py` | Gi? class 0 h?p l?, mask timeline annotation/ignore, g?i HOTA/CLEAR/Identity v? t?ng h?p b?ng TrackEval |
+| `evaluation.py` | Class-aware or single-vehicle TrackEval; shared frame/ignore policy, combined scores and sequence means. New E10 tuning uses single vehicle. |
 | `tuning.py` | `validation_groups` ki?m tra Tune-8/Hold-out-4; `tune` ch?n b?ng Tune-8; `confirm_validation` kh?a tr??c khi ch?m hold-out |
 | `src/analysis/tracking_cases.py` | D?ng b?ng ch?ng FN/FP/IDS, best/worst window v? visualize theo c?ng policy evaluator |
 

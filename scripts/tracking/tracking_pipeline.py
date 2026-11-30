@@ -92,7 +92,12 @@ def main():
             "without marking them reviewed"
         ),
     )
-    parser.add_argument("--max-trials", type=int, default=15)
+    parser.add_argument("--max-trials", type=int, default=25)
+    parser.add_argument(
+        "--evaluation-class-mode", choices=["class_aware", "class_agnostic"],
+        default="class_aware",
+        help="Evaluation grouping; validation tuning always uses class_agnostic",
+    )
     args = parser.parse_args()
     # Keep aliases compatible with existing CLI calls.
     args.command = {
@@ -233,7 +238,8 @@ def main():
         from src.tracking.evaluation import evaluate_run
 
         result = evaluate_run(
-            args.dataset, output, args.upstream, args.sequences
+            args.dataset, output, args.upstream, args.sequences,
+            class_mode=args.evaluation_class_mode,
         )
     elif args.command == "run":
         from src.tracking.runner import run_tracking

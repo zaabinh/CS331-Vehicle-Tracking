@@ -10,6 +10,22 @@ from src.analysis.tracking_cases import diagnose, window_scores
 class TrackingCasesTest(unittest.TestCase):
     """Protect class zero, unknown frames, empty frames and ignore policy."""
 
+    def test_vehicle_mode_ignores_class_vote_changes(self):
+        columns = ["frame_id", "track_id", "class_id", "x", "y", "w", "h"]
+        gt = pd.DataFrame(
+            [[1, 1, 0, 10, 10, 30, 30], [3, 1, 0, 10, 10, 30, 30]], columns=columns
+        )
+        pred = pd.DataFrame(
+            [[1, 8, 1, 10, 10, 30, 30], [3, 8, 2, 10, 10, 30, 30]], columns=columns
+        )
+        result = diagnose(
+            gt, pred, [1, 3], 3, [], 100, 100, class_mode="class_agnostic"
+        )
+        totals = result["frames"][["TP", "FP", "FN", "IDS"]].sum()
+        self.assertEqual(totals.to_dict(), dict(TP=2, FP=0, FN=0, IDS=0))
+        self.assertEqual(pred.class_id.tolist(), [1, 2])
+        self.assertTrue(pd.isna(result["frames"].loc[2, "TP"]))
+
     def test_identity_across_unknown_and_empty_frames(self):
         gt = pd.DataFrame(
             [

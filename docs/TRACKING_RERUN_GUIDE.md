@@ -1,3 +1,5 @@
+> Bản đối chứng E10 cuối cùng: xem [TRACKING_FINAL_REPORT.md](ucmc/TRACKING_FINAL_REPORT.md), CLI `scripts/tracking/run_ucmc_comparison.py` và notebook `notebooks/tracking/04_ucmc_before_after_test.ipynb`.
+
 # Ch?y UCMCTrack E10 sau khi tuning ho?n t?t
 
 H??ng d?n n?y d?ng b? c?u h?nh m?i, kh?ng d?ng output E17/E18 ?? d?n.
@@ -8,10 +10,10 @@ Kh?ng ch?y c?c l?nh d??i ??y trong l?c Tune-8 ch?a ho?n t?t ho?c ?? tune test.
 ## Ki?m tra b? frozen
 
 Trong notebook `02_ucmc_validation_and_tuning.ipynb`, ch?y m?c 8 (freeze v?
-confirmation) sau khi ?? 15 slot. C?n c?:
+confirmation) sau khi ?? 25 slot. C?n c?:
 
 ```text
-outputs/tracking/val_E10_tune8_v1/frozen_for_test/
+outputs/tracking/val_E10_singleclass_v2/frozen_for_test/
     selection.json
     ucmc_frozen_for_test.yaml
     calibration.json
@@ -31,8 +33,8 @@ Ch?n m?i tr??ng `.venv-tracking`, ch?y t? repo. PowerShell:
 $trackingPython = '.\.venv-tracking\Scripts\python.exe'
 $trackingDataset = 'outputs/ua_detrac/dataset_v1.1'
 $trackingDetections = 'outputs/detections_E10-yolo26l-full-masked-rfs_best_nmsTrue'
-$trackingFrozen = 'outputs/tracking/val_E10_tune8_v1/frozen_for_test'
-$trackingOutput = 'outputs/tracking/test_E10_frozen_v1'
+$trackingFrozen = 'outputs/tracking/val_E10_singleclass_v2/frozen_for_test'
+$trackingOutput = 'outputs/tracking/test_E10_singleclass_v2'
 $trackingSelection = Get-Content "$trackingFrozen/selection.json" -Raw | ConvertFrom-Json
 $trackingConfirmation = Get-Content "$trackingFrozen/confirmation.json" -Raw | ConvertFrom-Json
 if ($trackingConfirmation.status -ne 'complete') { throw 'Confirmation has not completed' }
@@ -42,7 +44,7 @@ if ($trackingSelection.fix_coasting) { $trackingExtra += '--fix-coasting' }
 if ($LASTEXITCODE -ne 0) { throw 'Test camera preflight failed' }
 & $trackingPython scripts/tracking/tracking_pipeline.py run --dataset $trackingDataset --detections $trackingDetections --split test --method $trackingSelection.method --config "$trackingFrozen/ucmc_frozen_for_test.yaml" --calibration "$trackingFrozen/calibration.json" --output $trackingOutput --resume @trackingExtra
 if ($LASTEXITCODE -ne 0) { throw 'Tracking failed' }
-& $trackingPython scripts/tracking/tracking_pipeline.py evaluate --dataset $trackingDataset --split test --output $trackingOutput
+& $trackingPython scripts/tracking/tracking_pipeline.py evaluate --dataset $trackingDataset --split test --evaluation-class-mode class_agnostic --output $trackingOutput
 if ($LASTEXITCODE -ne 0) { throw 'Evaluation failed' }
 ```
 
@@ -71,7 +73,7 @@ schema. Kh?ng d?ng case analysis ?? ti?p t?c ch?n tham s? theo test.
 1. T?n YAML/manifest v? loader frozen ch?a ??c YAML ph?ng + `selection.json`.
 2. Adapter g?i `scripts/run_ucmc_single_seq.py`, file kh?ng c? trong repo n?y.
 3. Calibration t? t?m snapshot c?, cho ph?p draft; c?n d?ng snapshot ?? kh?a.
-4. Combined evaluator g?p v? m?t class pedestrian, kh?c class-aware khi tune.
+4. Evaluation now uses one vehicle class, matching the new UCMC objective.
 5. DeepSORT/OC-SORT ph? thu?c codebase ngo?i repo ? ???ng d?n Drive ?? khai b?o.
 
 C?n v? c?c ?i?m tr?n tr??c khi ch?y chung. Sau khi v?, ch?y c?c m?c 1.1?3.3,
@@ -79,3 +81,6 @@ C?n v? c?c ?i?m tr?n tr??c khi ch?y chung. Sau khi v?, ch?y c?c m?c 1.1?3.3,
 `batch_only` v? ??nh ngh?a h?m batch; m?c 7.2 visualize video l? t?y ch?n.
 Kh?ng coi ?i?m class-agnostic c?a notebook n?y l? c?ng protocol v?i ?i?m
 class-aware c?a UCMC. H??ng d?n n?y kh?ng tuy?n b? notebook chung ?? ch?y ???c.
+
+
+The new experiment selects by sequence-mean single-class HOTA; combined HOTA is reported separately. Use `scripts/tracking/run_tracking_test.py --upload-receipt outputs/tracking/delivery_E10_singleclass_v2/upload_receipt.json` after verified validation upload. This entry point checks frozen selection, source code, calibration and upload receipt before local test. The shared notebook adapter still needs its separate compatibility repair.

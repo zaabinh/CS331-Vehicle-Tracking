@@ -3,6 +3,8 @@
 import hashlib
 import json
 import platform
+import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -79,14 +81,28 @@ def image_fingerprint(images):
 
 
 def write_json(path, value):
-    """Replace a JSON report atomically."""
+    """Replace JSON atomically, retrying brief Windows file locks."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
-    temporary.replace(path)
+    payload = json.dumps(value, indent=2, allow_nan=False) + "\n"
+    # A unique sibling avoids sharing a temporary file with another writer.
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent,
+        prefix=path.name + ".", suffix=".tmp", delete=False,
+    ) as stream:
+        temporary = Path(stream.name)
+        stream.write(payload)
+    try:
+        for attempt in range(8):
+            try:
+                temporary.replace(path)
+                break
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                time.sleep(min(0.05 * 2 ** attempt, 0.5))
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def read_sequences(dataset):

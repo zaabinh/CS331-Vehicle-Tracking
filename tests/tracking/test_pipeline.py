@@ -49,7 +49,11 @@ from src.tracking.gmc import (
 )
 from src.tracking.runner import _Provider, interpolate_tracks, run_tracking
 from src.tracking.tuning import (
-    HOLDOUT_SEQUENCES, SMOKE_SEQUENCES, TUNE_SEQUENCES, run_smoke, tune,
+    HOLDOUT_SEQUENCES,
+    SMOKE_SEQUENCES,
+    TUNE_SEQUENCES,
+    run_smoke,
+    tune,
 )
 
 
@@ -83,9 +87,7 @@ class TrackingTests(unittest.TestCase):
         self.seq = "S1"
         self.points = [[0, 0], [200, 0], [200, 100], [0, 100]]
 
-    def fixture(
-        self, gt=None, pred=None, annotated=None, frames=6, images=False
-    ):
+    def fixture(self, gt=None, pred=None, annotated=None, frames=6, images=False):
         pd.DataFrame(
             [
                 dict(
@@ -98,12 +100,10 @@ class TrackingTests(unittest.TestCase):
                 )
             ]
         ).to_csv(self.dataset / "metadata/sequences.csv", index=False)
-        annotated = (
-            list(range(1, frames + 1)) if annotated is None else annotated
+        annotated = list(range(1, frames + 1)) if annotated is None else annotated
+        pd.DataFrame([dict(sequence=self.seq, frame_id=f) for f in annotated]).to_csv(
+            self.dataset / "metadata/annotated_frames.csv", index=False
         )
-        pd.DataFrame(
-            [dict(sequence=self.seq, frame_id=f) for f in annotated]
-        ).to_csv(self.dataset / "metadata/annotated_frames.csv", index=False)
         pd.DataFrame(
             [
                 dict(
@@ -129,9 +129,7 @@ class TrackingTests(unittest.TestCase):
             folder = self.dataset / "tracking/S1/img1"
             folder.mkdir(parents=True, exist_ok=True)
             for f in range(1, frames + 1):
-                Image.new("RGB", (200, 100), "gray").save(
-                    folder / f"{f:06d}.jpg"
-                )
+                Image.new("RGB", (200, 100), "gray").save(folder / f"{f:06d}.jpg")
         return self.dataset
 
     def camera(self, reviewed=True):
@@ -141,9 +139,7 @@ class TrackingTests(unittest.TestCase):
         registry = folder / "registry.json"
         record = fit_homography(self.points, 20, 10, [200, 100])
         record["evidence"] = "Synthetic control rectangle; known dimensions"
-        save_calibration(
-            registry, self.seq, record, reviewed, "Synthetic test"
-        )
+        save_calibration(registry, self.seq, record, reviewed, "Synthetic test")
         return registry
 
     def metric(self, gt, pred, **kwargs):
@@ -178,9 +174,7 @@ class TrackingTests(unittest.TestCase):
         export_krt(record, path)
         lines = path.read_text().splitlines()
         np.testing.assert_allclose(
-            np.fromstring(
-                lines[lines.index("TranslationVectors") + 1], sep=" "
-            ),
+            np.fromstring(lines[lines.index("TranslationVectors") + 1], sep=" "),
             np.array(record["T"]) * 1000,
         )
         with self.assertRaises(ValueError):
@@ -248,18 +242,16 @@ class TrackingTests(unittest.TestCase):
             resolve_calibration(registry, self.seq, "homography")
         confirm_camera_group(registry, self.seq, "cam1", "Test")
         self.assertEqual(
-            resolve_calibration(registry, self.seq, "homography")[
-                "calibration_source"
-            ],
+            resolve_calibration(registry, self.seq, "homography")["calibration_source"],
             "group:cam1",
         )
 
     def test_geometry_edits_invalidate_review_and_group_membership(self):
         registry = self.camera()
         contents = read_registry(registry)
-        contents["sequences"][self.seq]["methods"]["homography"][
-            "dimensions_m"
-        ]["width"] = 21
+        contents["sequences"][self.seq]["methods"]["homography"]["dimensions_m"][
+            "width"
+        ] = 21
         registry.write_text(json.dumps(contents))
         with self.assertRaisesRegex(ValueError, "changed after review"):
             resolve_calibration(registry, self.seq, "homography")
@@ -277,9 +269,7 @@ class TrackingTests(unittest.TestCase):
             status="needs_review"
         )
         registry.write_text(json.dumps(contents))
-        with self.assertRaisesRegex(
-            ValueError, "confirm the assignment again"
-        ):
+        with self.assertRaisesRegex(ValueError, "confirm the assignment again"):
             resolve_calibration(registry, self.seq, "homography")
 
     def test_detections_preserve_values_and_cache_invalidation(self):
@@ -292,16 +282,12 @@ class TrackingTests(unittest.TestCase):
             ).to_csv(path, index=False)
 
         write(0.05)
-        rows, before = load_cached_detections(
-            path, self.seq, 6, self.root / "cache"
-        )
+        rows, before = load_cached_detections(path, self.seq, 6, self.root / "cache")
         np.testing.assert_allclose(
             rows[0], [3, 1, 10.5, 20.25, 20.25, 30.25, 0.05, 0, -1, -1]
         )
         write(0.75)
-        _, after = load_cached_detections(
-            path, self.seq, 6, self.root / "cache"
-        )
+        _, after = load_cached_detections(path, self.seq, 6, self.root / "cache")
         self.assertNotEqual(before["source_sha256"], after["source_sha256"])
         with self.assertRaisesRegex(ValueError, "CSV rows"):
             normalize_detections(path, self.seq, 2)
@@ -323,11 +309,32 @@ class TrackingTests(unittest.TestCase):
         switched = self.metric(rows, [rows[0], rows[1], box(frame=3, track=2)])
         self.assertEqual(switched["IDS"], 1)
         self.assertLess(switched["IDF1"], 100)
-        mismatch = self.metric(
-            rows, [box(frame=f, category=1) for f in [1, 2, 3]]
-        )
+        mismatch = self.metric(rows, [box(frame=f, category=1) for f in [1, 2, 3]])
         self.assertEqual(mismatch["HOTA"], 0)
         self.assertEqual(mismatch["FP"], 3)
+
+    def test_single_vehicle_class_ignores_label_mismatch_only(self):
+        rows = [box(frame=f) for f in [1, 2, 3]]
+        predictions = [box(frame=f, category=1) for f in [1, 2, 3]]
+        self.fixture(rows, predictions)
+        result = evaluate_run(self.dataset, self.run, class_mode="class_agnostic")
+        self.assertEqual(result["HOTA"], 100)
+        self.assertEqual(result["sequence_mean"]["HOTA"], 100)
+        self.assertEqual(result["per_class"][0]["class_name"], "vehicle")
+        from scripts.tracking.run_tracking_test import aggregate_saved
+
+        saved = aggregate_saved(self.run / "evaluation", [self.seq])
+        self.assertEqual(saved["HOTA"], result["HOTA"])
+        self.assertEqual(saved["sequence_mean"], result["sequence_mean"])
+        # Evaluation must not rewrite predicted labels in the tracking artifact.
+        self.assertEqual(
+            pd.read_csv(self.run / "tracks/S1.csv").class_id.tolist(), [1, 1, 1]
+        )
+        predictions[-1]["track_id"] = 2
+        self.fixture(rows, predictions)
+        switched = evaluate_run(self.dataset, self.run, class_mode="class_agnostic")
+        self.assertEqual(switched["IDS"], 1)
+        self.assertLess(switched["IDF1"], 100)
 
     def test_unknown_frame_vs_declared_empty_frame(self):
         gt = [box(frame=1), box(frame=3)]
@@ -338,6 +345,37 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(mapping.frame_id.tolist(), [1, 3])
         declared = self.metric(gt, pred, annotated=[1, 2, 3])
         self.assertEqual(declared["FP"], 1)
+
+    def test_vehicle_sequence_mean_differs_from_combined_hota(self):
+        rows = [box(frame=f) for f in (1, 2, 3)]
+        self.fixture(rows, rows)
+        metadata_path = self.dataset / "metadata/sequences.csv"
+        metadata = pd.read_csv(metadata_path)
+        other = metadata.assign(sequence="S2")
+        pd.concat([metadata, other]).to_csv(metadata_path, index=False)
+        annotated_path = self.dataset / "metadata/annotated_frames.csv"
+        frames = pd.read_csv(annotated_path)
+        pd.concat([frames, frames.assign(sequence="S2")]).to_csv(
+            annotated_path, index=False
+        )
+        gt_path = self.dataset / "canonical/annotations.csv"
+        gt = pd.read_csv(gt_path)
+        pd.concat([gt, gt.iloc[:1].assign(sequence="S2")]).to_csv(gt_path, index=False)
+        pd.DataFrame(columns=PRED_COLUMNS).to_csv(
+            self.run / "tracks/S2.csv", index=False
+        )
+        result = evaluate_run(
+            self.dataset,
+            self.run,
+            sequences=[self.seq, "S2"],
+            class_mode="class_agnostic",
+        )
+        self.assertEqual(result["sequence_mean"]["HOTA"], 50)
+        self.assertGreater(result["HOTA"], 50)
+        from scripts.tracking.run_tracking_test import aggregate_saved
+
+        saved = aggregate_saved(self.run / "evaluation", [self.seq, "S2"])
+        self.assertAlmostEqual(saved["HOTA"], result["HOTA"])
 
     def test_clear_identity_iou_point_seven(self):
         gt = [box(x=0, y=0, w=17, h=10)]
@@ -352,18 +390,14 @@ class TrackingTests(unittest.TestCase):
         regions = pd.DataFrame(
             [dict(sequence="S1", x=x, y=0, w=6, h=10) for x in [0, 4]]
         )
-        regions.to_csv(
-            self.dataset / "canonical/ignored_regions.csv", index=False
-        )
+        regions.to_csv(self.dataset / "canonical/ignored_regions.csv", index=False)
         self.assertEqual(evaluate_run(self.dataset, self.run)["FP"], 1)
         pd.DataFrame([box(x=0, y=0, w=20, h=10)]).to_csv(
             self.run / "tracks/S1.csv", index=False
         )
         self.assertEqual(evaluate_run(self.dataset, self.run)["FP"], 0)
         self.fixture([box(x=0, y=0, w=10, h=10)], [])
-        regions.to_csv(
-            self.dataset / "canonical/ignored_regions.csv", index=False
-        )
+        regions.to_csv(self.dataset / "canonical/ignored_regions.csv", index=False)
         self.assertEqual(evaluate_run(self.dataset, self.run)["FN"], 0)
 
     def test_detection_weighted_aggregation(self):
@@ -413,19 +447,13 @@ class TrackingTests(unittest.TestCase):
         normal = run_tracking(
             self.dataset, self.det, registry, self.run, sequences=[self.seq]
         )
-        self.assertEqual(
-            normal["sequence_reports"][self.seq]["frames_processed"], 6
-        )
+        self.assertEqual(normal["sequence_reports"][self.seq]["frames_processed"], 6)
         track = pd.read_csv(self.run / "tracks/S1.csv")
         self.assertEqual(track.frame_id.min(), 4)
         self.assertEqual(track.track_id.nunique(), 4)
-        self.assertTrue(
-            (track.groupby("track_id").class_id.nunique() == 1).all()
-        )
+        self.assertTrue((track.groupby("track_id").class_id.nunique() == 1).all())
         repeated = self.root / "repeat"
-        run_tracking(
-            self.dataset, self.det, registry, repeated, sequences=[self.seq]
-        )
+        run_tracking(self.dataset, self.det, registry, repeated, sequences=[self.seq])
         self.assertEqual(
             sha256_file(self.run / "tracks/S1.csv"),
             sha256_file(repeated / "tracks/S1.csv"),
@@ -504,13 +532,9 @@ class TrackingTests(unittest.TestCase):
         costs = pd.read_csv(traced / "association_trace/S1_costs.csv")
         self.assertEqual(set(costs.frame_id), {2, 3, 4})
         self.assertEqual(set(costs.class_id), {0})
-        assignments = pd.read_csv(
-            traced / "association_trace/S1_assignments.csv"
-        )
+        assignments = pd.read_csv(traced / "association_trace/S1_assignments.csv")
         self.assertEqual(set(assignments.class_id), {0})
-        np.testing.assert_allclose(
-            costs.cost, costs.mahalanobis + costs.logdet_s
-        )
+        np.testing.assert_allclose(costs.cost, costs.mahalanobis + costs.logdet_s)
         path = traced / "association_trace/S1_costs.csv"
         path.write_text("changed")
         with self.assertRaisesRegex(ValueError, "Saved output changed"):
@@ -561,9 +585,7 @@ class TrackingTests(unittest.TestCase):
                 sequences=[self.seq],
             )
         self.assertFalse(self.run.exists())
-        pd.DataFrame(columns=SOURCE_COLUMNS).to_csv(
-            self.det / "S1.csv", index=False
-        )
+        pd.DataFrame(columns=SOURCE_COLUMNS).to_csv(self.det / "S1.csv", index=False)
         (self.det / "detection_handoff_config.json").write_text(
             json.dumps(
                 dict(
@@ -617,9 +639,7 @@ class TrackingTests(unittest.TestCase):
             "src.tracking.runner.load_cached_detections",
             side_effect=interrupted,
         ):
-            with self.assertRaisesRegex(
-                RuntimeError, "Synthetic interruption"
-            ):
+            with self.assertRaisesRegex(RuntimeError, "Synthetic interruption"):
                 run_tracking(
                     self.dataset,
                     self.det,
@@ -646,21 +666,13 @@ class TrackingTests(unittest.TestCase):
 
     def test_cmc_cache_invalidates_on_image_changes(self):
         self.fixture(frames=2, images=True)
-        images = {
-            f: self.dataset / f"tracking/S1/img1/{f:06d}.jpg" for f in [1, 2]
-        }
+        images = {f: self.dataset / f"tracking/S1/img1/{f:06d}.jpg" for f in [1, 2]}
         cache = self.root / "gmc_cache"
-        before, first = load_or_estimate_gmc(
-            self.seq, images, {}, 2, cache, "source"
-        )
-        reused, _ = load_or_estimate_gmc(
-            self.seq, images, {}, 2, cache, "source"
-        )
+        before, first = load_or_estimate_gmc(self.seq, images, {}, 2, cache, "source")
+        reused, _ = load_or_estimate_gmc(self.seq, images, {}, 2, cache, "source")
         np.testing.assert_array_equal(before, reused)
         Image.new("RGB", (200, 100), "white").save(images[2])
-        _, second = load_or_estimate_gmc(
-            self.seq, images, {}, 2, cache, "source"
-        )
+        _, second = load_or_estimate_gmc(self.seq, images, {}, 2, cache, "source")
         self.assertNotEqual(first["images_sha256"], second["images_sha256"])
         self.assertEqual(len(list(cache.glob("*.npz"))), 2)
 
@@ -689,7 +701,8 @@ class TrackingTests(unittest.TestCase):
                 # The tuning notebook separates root discovery from input settings.
                 if "DATASET" not in namespace:
                     settings = next(
-                        cell for cell in notebook.cells
+                        cell
+                        for cell in notebook.cells
                         if cell.cell_type == "code" and "DATASET = Path(" in cell.source
                     )
                     exec(settings.source, namespace)
@@ -720,15 +733,11 @@ class TrackingTests(unittest.TestCase):
             controls.append(child)
             pending.extend(getattr(child, "children", ()))
         points = next(
-            c
-            for c in controls
-            if getattr(c, "description", "") == "Tọa độ JSON:"
+            c for c in controls if getattr(c, "description", "") == "Tọa độ JSON:"
         )
         image = next(c for c in controls if isinstance(c, widgets.Image))
         frame = next(
-            c
-            for c in controls
-            if getattr(c, "description", "") == "Ảnh tham chiếu:"
+            c for c in controls if getattr(c, "description", "") == "Ảnh tham chiếu:"
         )
         confirm = next(
             c
@@ -736,9 +745,7 @@ class TrackingTests(unittest.TestCase):
             if getattr(c, "description", "")
             == "Tôi đã kiểm tra điểm, kích thước và cả 3 ảnh preview."
         )
-        buttons = {
-            c.description: c for c in controls if isinstance(c, widgets.Button)
-        }
+        buttons = {c.description: c for c in controls if isinstance(c, widgets.Button)}
 
         def click(x, y, button=0):
             image._corner_events._handle_mouse_msg(
@@ -783,9 +790,7 @@ class TrackingTests(unittest.TestCase):
         buttons["Xem thử phép chiếu"].click()
         self.assertFalse(confirm.disabled)
         reviewer = next(
-            c
-            for c in controls
-            if getattr(c, "description", "") == "Người duyệt:"
+            c for c in controls if getattr(c, "description", "") == "Người duyệt:"
         )
         reviewer.value = "Synthetic reviewer"
         self.assertFalse(confirm.disabled)
@@ -819,17 +824,15 @@ class TrackingTests(unittest.TestCase):
 
         with patch("src.tracking.tuning._val", return_value=names), patch(
             "src.tracking.tuning._inputs", return_value={}
-        ), patch(
-            "src.tracking.tuning._preflight", return_value={}
-        ), patch(
+        ), patch("src.tracking.tuning._preflight", return_value={}), patch(
             "src.tracking.tuning.evaluation_fingerprint", return_value="test"
         ), patch(
             "src.tracking.tuning._trial", side_effect=trial
         ) as mocked:
             result = tune(self.dataset, self.det, "unused", self.root / "tune")
-        self.assertEqual(mocked.call_count, 15)
+        self.assertEqual(mocked.call_count, 25)
         self.assertTrue(result["full_schedule_completed"])
-        self.assertLessEqual(result["unique_configurations"], 15)
+        self.assertLessEqual(result["unique_configurations"], 25)
 
     def test_smoke_runs_both_methods_with_real_tracker_and_video_writer(self):
         """Exercise end-to-end orchestration with explicitly synthetic cameras."""
@@ -849,9 +852,7 @@ class TrackingTests(unittest.TestCase):
             folder = self.dataset / "tracking" / sequence / "img1"
             folder.mkdir(parents=True)
             for frame in range(1, 7):
-                Image.new("RGB", (200, 100), "gray").save(
-                    folder / f"{frame:06d}.jpg"
-                )
+                Image.new("RGB", (200, 100), "gray").save(folder / f"{frame:06d}.jpg")
                 annotated.append(dict(sequence=sequence, frame_id=frame))
                 gt.append(dict(sequence=sequence, **box(frame=frame)))
             source = [[f, 0, 0.9, 20, 20, 40, 40] for f in range(1, 7)]
@@ -883,12 +884,8 @@ class TrackingTests(unittest.TestCase):
                 fit_homography(self.points, 20, 10, [200, 100]),
                 fit_krt(self.points, 20, 10, [200, 100], focal=1000),
             ]:
-                record["evidence"] = (
-                    "Synthetic known rectangle for orchestration test"
-                )
-                save_calibration(
-                    registry, sequence, record, True, "Synthetic test"
-                )
+                record["evidence"] = "Synthetic known rectangle for orchestration test"
+                save_calibration(registry, sequence, record, True, "Synthetic test")
         with patch("src.tracking.tuning._val", return_value=SMOKE_SEQUENCES):
             result = run_smoke(self.dataset, self.det, registry, self.run)
         self.assertEqual(len(result["comparisons"]), 2)
