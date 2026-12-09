@@ -17,6 +17,8 @@ FOLDERS = (
     "src/data",
     "src/tracking",
     "src/analysis",
+    "src/datasets",
+    "src/evaluation",
     "scripts/data",
     "scripts/tracking",
 )
@@ -72,7 +74,10 @@ def describe_files(files):
     missing = set(files) - set(roles)
     missing = {p for p in missing if not p.endswith("/__init__.py")}
     if missing:
-        raise ValueError(f"Missing file descriptions: {sorted(missing)}")
+        for name in sorted(missing):
+            tree = ast.parse((ROOT / name).read_text(encoding="utf-8-sig"))
+            description = ast.get_docstring(tree) or "Project module."
+            roles[name] = dict(summary=description.splitlines()[0], description=description)
     result = {}
     for path in files:
         role = roles.get(
@@ -301,7 +306,7 @@ def main():
         p
         for p in files
         if p.startswith(
-            ("scripts/tracking/", "src/tracking/", "src/analysis/")
+            ("scripts/tracking/", "src/tracking/", "src/analysis/", "src/datasets/", "src/evaluation/")
         )
     ]
     tracking += ["src/data/ignore_regions.py"]

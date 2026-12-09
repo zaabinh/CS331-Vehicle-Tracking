@@ -11,3 +11,8 @@ __pycache__/
 outputs
 UCMC/*.pdf
 .cleanup_backups/
+
+graphify-out/
+.ipynb_checkpoints/
+weights/
+runs/

@@ -9,9 +9,9 @@
 
 YOLO26 chỉ thực hiện **phát hiện phương tiện**; ba tracker nhận **cùng một bộ detection** nhưng xử lý độc lập để tạo `track_id`. Không chạy lại detector, không tạo ba bộ detection khác nhau và không đưa `track_id` vào dữ liệu detection.
 
-![Luồng Detection → Tracking](diagrams/pipeline_vi.png)
+![Luồng Detection → Tracking](diagrams/data_file_map.svg)
 
-<sub>Nguồn sơ đồ: [diagrams/pipeline_vi.mmd](diagrams/pipeline_vi.mmd). Sau khi sửa, render lại bằng `npx -y @mermaid-js/mermaid-cli -i docs/diagrams/pipeline_vi.mmd -o docs/diagrams/pipeline_vi.png -b white -s 2`.</sub>
+<sub>Nguồn sơ đồ: [DATA_PIPELINE_DIAGRAM.md](DATA_PIPELINE_DIAGRAM.md). Sau khi sửa, render lại bằng `npx -y @mermaid-js/mermaid-cli -i docs/DATA_PIPELINE_DIAGRAM.md -o docs/diagrams/data_file_map.svg -b white -s 2`.</sub>
 
 ## 2. Đầu ra Detection của YOLO26
 

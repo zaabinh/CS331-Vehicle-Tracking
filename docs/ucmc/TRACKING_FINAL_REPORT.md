@@ -2,6 +2,8 @@
 
 Ngày thực hiện: 30/11/2026. Báo cáo này là bản tổng hợp cuối của lượt thực nghiệm E10, bổ sung đối chứng trước cải tiến cho [báo cáo bàn giao validation/test trước đó](TRACKING_E10_SINGLECLASS_REPORT.md).
 
+Bổ sung ngày 01/12/2026: phân tích độ nhạy siêu tham số tại mục 4 từ artifacts E10 single-class đã lưu. Không chạy lại train, detection, tracking, tuning hoặc evaluation; không đổi cấu hình đã khóa.
+
 ## 1. Kết quả chính và cách hiểu “trước/sau”
 
 Trên cùng 40 test sequences, HOTA tăng **67,519 → 79,022**, IDF1 tăng **70,987 → 87,744**, IDS giảm **15.092 → 296**. HOTA của cả **40/40 sequences** đều tăng. Mức tăng nổi bật nằm ở chất lượng liên kết ID: AssA tăng 17,987 điểm, lớn hơn mức tăng DetA 4,819 điểm.
@@ -34,7 +36,7 @@ Before không phải demo MOT17 nguyên bản: vẫn cần adapter detection, ho
 
 Evaluator dùng TrackEval trong clone với patch NumPy compatibility và patch CLEAR reset trạng thái ở frame rỗng. Patch CLEAR có thể ảnh hưởng Frag và matching; cả hai run đều dùng cùng bản này. Chi tiết ở [UCMC_LOCAL_PATCHES.md](../UCMC_LOCAL_PATCHES.md). Đây là protocol của đồ án, **không phải PR-MOTA benchmark nguyên bản UA-DETRAC**.
 
-Các metric/ngưỡng chính khớp ý định của `notebooks/04_multi_tracker_test.ipynb`; lượt này chấm qua evaluator UCMC riêng. Chưa xác minh tương đương đầy đủ với `prepare_evaluation.py`, frozen policies và phiên bản TrackEval bên ngoài của DeepSORT/OC-SORT. Bảng cuối này là đối chứng nội bộ UCMC, không thay thế bảng so sánh ba tracker qua cùng evaluator chung.
+Các metric/ngưỡng chính khớp ý định của `notebooks/tracking/04_multi_tracker_test.ipynb`; lượt này chấm qua evaluator UCMC riêng. Chưa xác minh tương đương đầy đủ với `prepare_evaluation.py`, frozen policies và phiên bản TrackEval bên ngoài của DeepSORT/OC-SORT. Bảng cuối này là đối chứng nội bộ UCMC, không thay thế bảng so sánh ba tracker qua cùng evaluator chung.
 
 ## 3. Những thay đổi đã thực hiện và chúng giúp gì
 
@@ -70,9 +72,116 @@ Các vị trí code quan trọng:
 | [tracking_cases.py — diagnose](../../src/analysis/tracking_cases.py) | Bổ sung class-agnostic reconstruction để phân tích lỗi đúng với evaluator cuối |
 | [ucmc_comparison.py](../../src/analysis/ucmc_comparison.py) | Kiểm tra đối chứng, nhóm độ khó/thời tiết/camera và evidence có denominator |
 
-## 4. Phần tăng do tuning cuối: bằng chứng trên validation
+## 4. Tuning validation và phân tích độ nhạy siêu tham số
 
-Hoàn thành **25 slots, 24 cấu hình khác nhau**. Cấu hình được chọn là `a7e561399cb53469` (`conf_040`); Holdout không thay đổi lựa chọn. Các ứng viên dùng chung cấu hình trên mọi sequence và mọi loại xe. Tiêu chí chọn là mean HOTA Tune-8 làm tròn 0,01, rồi mean IDF1/MOTA, ít IDS, độ lệch chuẩn HOTA và runtime.
+### 4.1. Nguồn dữ liệu, baseline và cách tính
+
+Phân tích sử dụng đúng bộ **E10 single-class `val_E10_singleclass_v2`**, không trộn kết quả từ `val_E10_tune8_v1`. Nguồn chính: [trials.csv](../../outputs/tracking/val_E10_singleclass_v2/trials.csv), [leaderboard.csv](../../outputs/tracking/val_E10_singleclass_v2/leaderboard.csv), [experiment.json](../../outputs/tracking/val_E10_singleclass_v2/experiment.json), `runs/<config_id>/{run_manifest.json,evaluation/summary.json,evaluation/per_sequence.csv}` và [selection đã khóa](../../outputs/tracking/val_E10_singleclass_v2/frozen_for_test/selection.json). Lịch OFAT lấy từ `experiment.context.variants`; cấu hình từng lượt được đối chiếu bằng `config_id`, vì `trials.csv` không chứa config và role của cấu hình dùng lại có thể khác trong leaderboard.
+
+Đã có **25 slots / 24 cấu hình duy nhất**: 1 baseline, **19 OFAT**, 1 Combination, 3 ablation từng công tắc và 1 slot `ablation_combined_improvements` dùng lại Combination. Mỗi OFAT thay đúng một **nhóm** so với baseline; `a1/a2` và `wx/wy` thay theo cặp, không phải thí nghiệm tách từng trục hoặc từng bước association.
+
+Mốc B (`1c26cd2e11e238e3`) là **project baseline đã cải tiến**, không phải Before A trong bảng test:
+
+```text
+conf=0.10, high_score=0.60, a1=a2=40, wx=wy=10,
+vmax=15, max_age=30, fps=25,
+HP=on, CMC=on, interpolation=off,
+boundary_sigma=10, fix_coasting=True, class_mode=shared_vote.
+```
+
+Các tùy chọn stabilization/horizon shift vẫn tắt. Mọi ứng viên dùng chung detector E10, calibration, protocol và 8 sequence Tune-8. Metric chấm một class `vehicle`; HOTA/IDF1/MOTA/AssA/DetA trong phần độ nhạy là **trung bình số học điểm từng video**, thang 0–100; FP/FN/IDS/Frag là **tổng count** trên 8 video. CLEAR/Identity dùng IoU 0,7, HOTA/AssA/DetA dùng dải alpha chuẩn 0,05–0,95. Không lấy `combined_HOTA` hoặc điểm full val/test làm mốc trừ cho các lượt OFAT.
+
+| Mốc Tune-8 B | HOTA | IDF1 | AssA | DetA | FP | FN | IDS | Frag |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline | 74,581435 | 83,937615 | 77,668591 | 72,048615 | 12.487 | 5.479 | 114 | 624 |
+
+Với nhóm g, đặt **Sg = {baseline B} ∪ {các OFAT của g}**. Tính trên số lưu đủ chính xác, chỉ làm tròn khi trình bày:
+
+- `ΔHOTA(trial) = HOTA(trial) − HOTA(B)`.
+- **Biên độ ảnh hưởng** `R(g) = max HOTA(Sg) − min HOTA(Sg)`.
+- **Cải thiện tối đa** `G(g) = max HOTA(Sg) − HOTA(B)`. Giá trị 0 nghĩa là giữ baseline tốt hơn các biến thể đã thử, không phải nhóm không nhạy.
+
+Baseline được đưa vào từng nhóm để định nghĩa cả trường hợp chỉ có một OFAT như `vmax`; nếu chỉ lấy max−min của riêng biến thể đó thì biên độ bằng 0 và bỏ mất đối chứng. CSV vẫn lưu thêm `range_ofat_only` để audit. Chênh lệch score là **điểm**, không phải phần trăm tương đối hay đạo hàm trên mỗi đơn vị tham số.
+
+### 4.2. Xếp hạng độ nhạy của sáu nhóm
+
+Mức **in đậm** là baseline. “Mức tốt nhất” chỉ xét các mức đã chạy, kể cả baseline.
+
+| Hạng | Nhóm | Số OFAT | Các mức khảo sát, gồm baseline | Min HOTA | Max HOTA | Biên độ R | Tăng tối đa G | Mức tốt nhất |
+|---|---|---:|---|---:|---:|---:|---:|---|
+| 1 | `vmax` | 1 | 0,5; **15** | 66,417 | 74,581 | **8,165** | 0,000 | Giữ 15 |
+| 2 | `conf` | 6 | 0,05; **0,10**; 0,15; 0,20; 0,25; 0,30; 0,40 | 73,700 | 76,361 | **2,660** | **+1,779** | 0,40 |
+| 3 | `max_age` | 4 | 15; 20; **30**; 45; 60 | 73,362 | 74,948 | **1,586** | **+0,367** | 15 |
+| 4 | `high_score` | 3 | 0,40; **0,60**; 0,70; 0,80 | 73,585 | 74,581 | **0,996** | 0,000 | Giữ 0,60 |
+| 5 | `a1=a2` | 3 | 20; **40**; 60; 80 | 74,195 | 74,581 | **0,387** | 0,000 | Giữ 40 |
+| 6 | `wx=wy` | 2 | 1; 3; **10** | 74,506 | 74,786 | **0,279** | **+0,204** | 3 |
+
+**Nhạy nhất với lựa chọn sai là `vmax`; khả năng tăng thêm lớn nhất từ baseline hiện tại thuộc về `conf`.** Đây là hai nhận xét khác nhau. Không kết luận `wx/wy` ít quan trọng trong mọi cấu hình: chỉ các mức 1/3/10 được thử quanh một baseline đã có `wx=wy=10`, trong khi khoảng thay đổi `vmax` rộng tới 30 lần.
+
+![Xếp hạng độ nhạy và cải thiện tối đa](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/01_sensitivity_ranking.png)
+
+![Điểm OFAT tại các mức đã đo](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/02_ofat_observed_levels.png)
+
+### 4.3. Vì sao `vmax` ảnh hưởng lớn nhất trong khảo sát này?
+
+Đổi **15 → 0,5**, giữ các nhóm khác như B, làm HOTA **74,581 → 66,417** (−8,165), IDF1 **83,938 → 72,660** (−11,277), AssA **77,669 → 66,433** (−11,235), còn DetA chỉ giảm **72,049 → 71,158** (−0,891). IDS tăng **114 → 2.516** (+2.402), FP tăng 150 và FN tăng 652. Vì vậy dấu hiệu nổi bật là mất chất lượng liên kết ID, không đơn thuần thay đổi số detection được giữ.
+
+Theo [KalmanTracker.__init__/distance](../../UCMC/UCMCTrack/tracker/kalman.py), `vmax` khởi tạo `P_velocity = vmax²/3`; hai mức tương ứng **75 và 0,083333**, chênh 900 lần về phương sai. Vận tốc ban đầu bằng 0. Prior quá hẹp có thể khiến Mahalanobis cost lớn khi detection lệch khỏi dự đoán chuyển động, dẫn đến bỏ ghép hoặc sinh ID mới. Cost thực tế còn có `log(det(S))`, nên không suy ra tăng uncertainty luôn làm cost giảm. Số liệu phù hợp với cơ chế này; chưa có association trace của từng OFAT để chứng minh nguyên nhân từng lỗi.
+
+Ảnh hưởng **rất không đồng đều theo sequence**: MVI_63554 giảm **56,136 điểm HOTA**, chiếm **85,94% tổng mức giảm HOTA của 8 video**; MVI_39781 giảm 5,301; MVI_63521 giảm 3,146. MVI_20012 và MVI_20061 không đổi. Độ lệch chuẩn HOTA giữa video tăng **2,780 → 17,126**. MVI_63554 có nhãn rainy/unstable, nhưng một trường hợp này không đủ để quy nguyên nhân cho mưa hay camera rung. Không xem độ lệch chuẩn giữa cảnh là độ bất định của phép chạy lặp.
+
+![vmax: metric liên kết và khác biệt theo sequence](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/03_vmax_identity_and_sequences.png)
+
+### 4.4. Các nhóm còn lại và đánh đổi giữa metric
+
+**`conf`: lợi ích chính từ giảm FP, có chi phí recall.** Điểm HOTA tại các mức 0,05/0,10/0,15/0,20/0,25/0,30/0,40 lần lượt **73,700 / 74,581 / 75,245 / 75,713 / 75,886 / 76,037 / 76,361**. Tăng 0,10 → 0,40 cho ΔHOTA **+1,779**, ΔIDF1 **+2,381**, ΔAssA **+1,445**, ΔDetA **+2,059**; FP **12.487 → 9.695** (−2.792), FN **5.479 → 5.695** (+216), IDS **114 → 109**. HOTA tăng ở **8/8** video, nhưng IDS vẫn tăng ở MVI_63521 (+2) và MVI_63554 (+6). Hạ xuống 0,05 tăng thêm 1.444 FP mà tổng FN không giảm, làm HOTA giảm 0,881 điểm. [runner.py](../../src/tracking/runner.py) lọc detection bằng `conf` trước khi đưa vào tracker, nên số detection nguồn được giữ thay đổi dù YOLO không được train/infer lại. Không có kết quả cho `conf>0,40`; 0,40 là tốt nhất **trong các mức đã thử**, không phải tối ưu toàn cục.
+
+![Đánh đổi confidence và lỗi FP/FN](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/04_confidence_tradeoff.png)
+
+**`max_age`: giữ track lâu hơn không luôn tốt hơn.** Các mức 15/20/30/45/60 cho HOTA **74,948 / 74,885 / 74,581 / 73,933 / 73,362**. 15 tốt hơn B **0,367 điểm**, IDF1 +0,614, AssA +0,596, DetA +0,144, FP −240, FN +6 và IDS −21. Ngược lại, 60 giảm HOTA 1,219, AssA giảm 1,855, FP +703, FN −9 và IDS +68. Tại 25 FPS, 15/30/60 frame tương ứng danh nghĩa 0,6/1,2/2,4 giây. [delete_old_trackers](../../UCMC/UCMCTrack/tracker/ucmc.py) và [coasting correction](../../src/tracking/lifecycle.py) quyết định hết hạn Coasted track; kéo dài cửa sổ giữ thêm ứng viên association, có thể tăng cạnh tranh ghép. Runner không tự xuất bbox dự đoán cho mọi frame chưa ghép, nên không quy FP tăng thành “xuất ghost box ở tất cả frame trống” khi chưa có trace.
+
+**`high_score`: ngưỡng chia high/low khác ngưỡng lọc `conf`.** Giữ `conf=0,10`; 0,40/0,60/0,70/0,80 cho HOTA **74,046 / 74,581 / 74,355 / 73,585**. Theo [data_association/initial_tentative](../../UCMC/UCMCTrack/tracker/ucmc.py), detection high-score được ghép trước và có thể khởi tạo tentative track; low-score phục vụ bước ghép tiếp theo, không khởi tạo mới theo cùng cách. Tăng lên 0,80 giảm FP **5.202** và IDS **48**, nhưng tăng FN **3.560**, giảm AssA **1,268**, DetA **0,786** và HOTA **0,996**. IDF1 lại tăng **0,440**; giảm IDS/FP đơn lẻ không đảm bảo HOTA tốt hơn khi mất nhiều observation. Hạ xuống 0,40 tăng FP **2.149**, giảm FN **379**, nhưng DetA giảm **1,148** và HOTA giảm **0,536**. 0,60 là mức tốt nhất đã khảo sát trên mốc này.
+
+**`a1=a2`: nới cost limit không đồng nghĩa liên kết đúng hơn.** 20/40/60/80 cho HOTA **74,558 / 74,581 / 74,195 / 74,215**. Các ngưỡng đi vào `lapjv(cost_limit=...)` trên cost ground-space, không phải ngưỡng IoU; `a1` còn dùng cho tentative association. Tại 20, HOTA gần B (−0,023) nhưng IDS **+62**. Tại 60, IDS **−60** nhưng AssA **−0,848**, IDF1 **−0,261** và HOTA **−0,387**. Một track giữ cùng ID nhưng nối sai hoặc có observation thiếu cũng có thể làm association metric xấu; vì vậy không suy chất lượng toàn bộ quỹ đạo từ số IDS. Không tách được tác động riêng của `a1` và `a2` trong các lượt thay theo cặp này.
+
+**`wx=wy`: tác động nhỏ và không đơn điệu trong ba mức đã thử.** 1/3/10 cho HOTA **74,506 / 74,786 / 74,581**. [KalmanTracker.__init__](../../UCMC/UCMCTrack/tracker/kalman.py) dùng `Q = G diag(wx, wy) Gᵀ`; đây là process noise, khác measurement covariance R của mapper. Mức 3 tăng HOTA **0,204**, IDF1 **0,347**, AssA **0,296**, DetA **0,119**, FP giảm 114, FN tăng 6, nhưng IDS **tăng 40**. Mức 1 giảm HOTA 0,075 và tăng IDS 81. Không có cơ sở nói noise càng lớn/càng nhỏ luôn càng tốt, hay `wx` quan trọng hơn `wy`; cả hai luôn được thay đồng thời.
+
+### 4.5. Combination: các lợi ích OFAT không cộng cơ học
+
+Combination (`1ad0dc8c5f2afc26`) ghép các mức có HOTA OFAT tốt hơn B: **`conf=0,40`, `wx=wy=3`, `max_age=15`**; giữ `a1=a2=40`, `vmax=15`, `high_score=0,60`, HP/CMC bật và interpolation tắt.
+
+| Mốc Tune-8 | HOTA | IDF1 | AssA | DetA | FP | FN | IDS | Frag |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B: baseline | 74,581 | 83,938 | 77,669 | 72,049 | 12.487 | 5.479 | 114 | 624 |
+| Winner: chỉ đổi `conf=0,40` | **76,361** | **86,318** | **79,114** | 74,108 | 9.695 | **5.695** | **109** | **646** |
+| Combination | 76,247 | 86,160 | 78,771 | **74,225** | **9.574** | 5.699 | 144 | 647 |
+
+Combination tăng HOTA **1,666 điểm** so với B nhưng **thấp hơn winner 0,113 điểm**. So với winner, FP giảm thêm 121 và DetA tăng 0,117, nhưng AssA giảm 0,343, IDF1 giảm 0,159, IDS tăng 35, FN tăng 4. Điều này cho thấy một tổ hợp tốt riêng lẻ không bảo đảm tốt khi ghép với các thay đổi khác. Không gán riêng phần giảm của Combination cho noise hoặc tuổi track: hai nhóm đó đổi đồng thời so với winner, và không có lưới factorial để tách tương tác. Cấu hình đã khóa vẫn là winner `a7e561399cb53469`, **`wx=wy=10`, `max_age=30`**, không phải Combination.
+
+### 4.6. Ablation HP, CMC và Interpolation
+
+**Mọi chênh lệch trong bảng sau lấy Combination làm mốc**, không lấy B hay winner. HOTA và các delta score là trung bình Tune-8; count là tổng. Combination có HOTA 76,247360, IDF1 86,159608, AssA 78,770642, DetA 74,224799, FP 9.574, FN 5.699, IDS 144 và Frag 647.
+
+| Lượt so với Combination | HOTA | ΔHOTA | ΔIDF1 | ΔAssA | ΔDetA | ΔFP | ΔFN | ΔIDS | ΔFrag |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| HP tắt | 76,075531 | **−0,171830** | +0,158019 | +0,075276 | −0,411631 | −515 | +601 | −14 | +86 |
+| CMC tắt | 76,224385 | **−0,022975** | −0,038625 | −0,035271 | −0,009976 | +6 | −1 | +2 | 0 |
+| Interpolation bật | 76,131129 | **−0,116232** | −0,289077 | +0,056485 | −0,271751 | +565 | −129 | −2 | −63 |
+| `ablation_combined_improvements` | 76,247360 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**HP:** bật thay vì tắt giúp HOTA **+0,171830**, chủ yếu đi cùng DetA **+0,411631** và bớt 601 FN/86 Frag. Theo phần `histories/activated` trong [runner.py](../../src/tracking/runner.py), HP khôi phục các observation đầu track khi track đã được kích hoạt. Chi phí là thêm **515 FP, 14 IDS**; IDF1 và AssA của HP bật lại thấp hơn lần lượt **0,158019 và 0,075276 điểm**. Không mô tả HP là cải thiện mọi metric liên kết. Trên từng video, tắt HP làm HOTA tăng ở 3/8 và giảm ở 5/8; lợi ích trung bình có tính đánh đổi theo cảnh.
+
+**CMC:** bật thay vì tắt giúp HOTA **+0,022975**, IDF1 +0,038625, AssA +0,035271, DetA +0,009976; giảm 6 FP và 2 IDS nhưng tăng 1 FN. CMC điều chỉnh vị trí ground-space dự đoán bằng affine nền previous→current. Trong cặp này, tắt CMC làm HOTA MVI_63554 giảm 0,152723, còn MVI_39781 lại tăng 0,011945; ba video không đổi. Đây là mức tác động nhỏ, không đồng đều trên đúng Combination/Tune-8. Không gọi là có ý nghĩa thống kê, không kết luận CMC luôn hữu ích hoặc vô dụng, và không gán mức tăng test A→C cho CMC.
+
+**Interpolation:** bật làm HOTA **−0,116232** dù FN **−129**, IDS **−2**, Frag **−63**; FP lại **+565**, IDF1 −0,289077 và DetA −0,271751. AssA tăng nhẹ 0,056485 không bù được đánh đổi ở DetA. [interpolate_tracks](../../src/tracking/runner.py) nội suy tuyến tính bbox theo track/class có hơn 3 observation, với khoảng cách hai frame đầu mút `1 < gap < max_age`; ở đây `max_age=15`. Việc lấp khoảng trống có thể thêm box không khớp GT theo protocol đã khóa. Trong bộ đã lưu, bật interpolation giảm HOTA ở 6/8 video, tăng ở 2/8. Đây không phải bằng chứng mọi phương pháp nội suy đều kém.
+
+Không công tắc nào tăng HOTA so với Combination, nên slot `ablation_combined_improvements` giữ nguyên config ID **`1ad0dc8c5f2afc26`** và tái sử dụng kết quả. Nó **không phải phép lặp độc lập**, cũng không phải một cấu hình mới tốt hơn. Đây là lý do 25 slots chỉ có 24 cấu hình duy nhất. Không có ablation riêng boundary/coasting hoặc ablation HP/CMC trên chính winner/test trong bộ này.
+
+![Combination và ablation theo đúng mốc đối chiếu](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/05_combination_ablation.png)
+
+### 4.7. Winner đã khóa và xác nhận validation
+
+Tiêu chí chọn giữ nguyên: mean HOTA Tune-8 làm tròn 0,01, rồi mean IDF1/MOTA, ít IDS, độ lệch chuẩn HOTA thấp hơn và các tie-break đã lưu trong code/artifacts. Winner **`a7e561399cb53469` (`conf_040`)** vẫn là cấu hình đã khóa; Holdout không thay đổi lựa chọn. Mỗi cấu hình dùng chung cho mọi sequence và loại xe, chấm một class vehicle.
 
 | Nhóm | Baseline B HOTA | Selected C HOTA | B IDF1 | C IDF1 | Cách tổng hợp |
 |---|---:|---:|---:|---:|---|
@@ -80,20 +189,49 @@ Hoàn thành **25 slots, 24 cấu hình khác nhau**. Cấu hình được chọ
 | Holdout-4 | 81,001 | 82,018 | 92,144 | 93,126 | Trung bình video |
 | Full val 12 | 78,929 | 80,439 | 88,020 | 89,942 | TrackEval combined |
 
-Giữa B và C, **chỉ `conf` thay đổi từ 0,10 lên 0,40**. Trên full val, FP giảm **17.014 → 12.733** (−4.281), FN tăng **8.951 → 9.295** (+344), IDS giảm **115 → 110**, nhưng Frag tăng **860 → 897**. HOTA vẫn tăng **1,510 điểm** và MOTA tăng **77,598 → 80,984**. Vì vậy ngưỡng cao hơn tạo đánh đổi precision/recall có lợi cho mục tiêu đã chọn; không phải mọi dạng lỗi đều giảm.
+Giữa B và C, **chỉ `conf` đổi 0,10 → 0,40**. Trên full val đã lưu, FP giảm **17.014 → 12.733** (−4.281), FN tăng **8.951 → 9.295** (+344), IDS giảm **115 → 110**, nhưng Frag tăng **860 → 897**. HOTA tăng **1,510 điểm**; MOTA tăng **77,598 → 80,984**. Đây là đối chiếu xác nhận đã có, không phải chạy lại toàn bộ 19 OFAT trên full val. Không có bảng độ nhạy cho mọi ứng viên trên Holdout-4 hoặc test trong phân tích này.
 
-OFAT `vmax=0,5` trên project baseline, giữ các tùy chọn khác, cho mean HOTA Tune-8 **66,417** thay vì **74,581** ở `vmax=15`. Đây là bằng chứng validation rõ cho việc prior vận tốc khởi tạo quá hẹp gây hại trong cấu hình này.
+### 4.8. Bảng đủ 19 OFAT và artifacts để làm slide
 
-Các ablation HP/CMC/interpolation dùng **cấu hình kết hợp** (`conf=0,40`, `wx=wy=3`, `max_age=15`), không phải đúng winner (`wx=wy=10`, `max_age=30`):
+Mọi delta trong bảng này so với **B**, không so với các ablation. Số score làm tròn 3 chữ số; count giữ nguyên. Các mức tham số khác baseline được ghi trong cột “Thay đổi”.
 
-| Cấu hình trên Tune-8 | Mean HOTA |
-|---|---:|
-| Kết hợp, HP bật, CMC bật, interpolation tắt | 76,247 |
-| Như trên nhưng CMC tắt | 76,224 |
-| Như trên nhưng HP tắt | 76,076 |
-| Như trên nhưng interpolation bật | 76,131 |
+| Role | Thay đổi | HOTA | ΔHOTA | ΔIDF1 | ΔAssA | ΔDetA | ΔFP | ΔFN | ΔIDS |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| conf_005 | conf=0,05 | 73,700 | −0,881 | −0,729 | −0,607 | −1,120 | +1.444 | 0 | +8 |
+| conf_015 | conf=0,15 | 75,245 | +0,664 | +1,012 | +0,779 | +0,540 | −695 | +6 | −5 |
+| conf_020 | conf=0,20 | 75,713 | +1,132 | +1,436 | +0,974 | +1,263 | −1.572 | +30 | −6 |
+| conf_025 | conf=0,25 | 75,886 | +1,304 | +1,618 | +1,047 | +1,531 | −1.910 | +53 | −7 |
+| conf_030 | conf=0,30 | 76,037 | +1,456 | +1,892 | +1,116 | +1,752 | −2.255 | +98 | −9 |
+| conf_040 | conf=0,40 | 76,361 | +1,779 | +2,381 | +1,445 | +2,059 | −2.792 | +216 | −5 |
+| high_040 | high_score=0,40 | 74,046 | −0,536 | −0,806 | +0,112 | −1,148 | +2.149 | −379 | +12 |
+| high_070 | high_score=0,70 | 74,355 | −0,227 | +0,279 | −0,255 | −0,187 | −1.171 | +697 | −20 |
+| high_080 | high_score=0,80 | 73,585 | −0,996 | +0,440 | −1,268 | −0,786 | −5.202 | +3.560 | −48 |
+| a_020 | a1=a2=20 | 74,558 | −0,023 | +0,014 | +0,032 | −0,053 | −4 | +8 | +62 |
+| a_060 | a1=a2=60 | 74,195 | −0,387 | −0,261 | −0,848 | +0,067 | −112 | −45 | −60 |
+| a_080 | a1=a2=80 | 74,215 | −0,367 | −0,291 | −0,738 | −0,011 | −82 | −45 | −64 |
+| w_001 | wx=wy=1 | 74,506 | −0,075 | −0,126 | −0,316 | +0,194 | −241 | +5 | +81 |
+| w_003 | wx=wy=3 | 74,786 | +0,204 | +0,347 | +0,296 | +0,119 | −114 | +6 | +40 |
+| vmax_005 | vmax=0,5 | 66,417 | −8,165 | −11,277 | −11,235 | −0,891 | +150 | +652 | +2.402 |
+| age_015 | max_age=15 | 74,948 | +0,367 | +0,614 | +0,596 | +0,144 | −240 | +6 | −21 |
+| age_020 | max_age=20 | 74,885 | +0,304 | +0,407 | +0,481 | +0,135 | −179 | +1 | −18 |
+| age_045 | max_age=45 | 73,933 | −0,648 | −0,813 | −0,945 | −0,361 | +505 | −14 | +43 |
+| age_060 | max_age=60 | 73,362 | −1,219 | −1,595 | −1,855 | −0,608 | +703 | −9 | +68 |
 
-CMC chỉ tăng khoảng **0,023 điểm** trong cặp ablation đó; HP khoảng **0,172 điểm**. Không lấy các số này làm tác động trên test hoặc gán toàn bộ mức tăng test cho CMC. Không có ablation riêng boundary/coasting trên test trong lượt cuối. Winner 76,361 vẫn tốt hơn cấu hình kết hợp, nên không ghép mọi thay đổi “có vẻ tốt” một cách máy móc.
+Thư mục [sensitivity_analysis](../../outputs/tracking/final_E10_comparison/sensitivity_analysis) chứa [bảng OFAT đủ chính xác](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/ofat_trials.csv), [xếp hạng nhóm](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/group_sensitivity.csv), [Combination/ablation](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/combination_ablation.csv), [delta từng video](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/per_sequence_deltas.csv) và [audit nguồn](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/audit.json).
+
+Có **5 chart 16:9, PNG 2880×1620 và SVG vector**, font tiêu đề Faustina, nội dung Be Vietnam Pro; ký hiệu dùng font fallback khi cần. [PDF năm chart](../../outputs/tracking/final_E10_comparison/sensitivity_analysis/sensitivity_slide_charts.pdf) thuận tiện xem/chọn ảnh. Chart 01/03/05 phù hợp trình bày kết luận chính; 02/04 để giải thích mức tham số và precision/recall. Không thêm script hoặc notebook vào repo để tạo phần bổ sung này.
+
+### 4.9. Hạn chế và cách phát biểu khi bảo vệ
+
+- **Đây là độ nhạy hữu hạn quanh B trên Tune-8**, không phải thứ hạng quan trọng nội tại của siêu tham số. Các nhóm có số mức, đơn vị và độ rộng khảo sát khác nhau; `vmax` chỉ có hai mức cách xa nhau. Không chuẩn hóa thành đạo hàm, không suy ra giá trị chưa đo hoặc tối ưu toàn cục.
+- OFAT cố định các nhóm khác và không đo đầy đủ tương tác; Combination chỉ là một tổ hợp đã chạy. Các cặp `a1/a2`, `wx/wy` không cho phép suy tác động riêng từng biến. Không có ablation độc lập boundary/coasting trong bộ này.
+- HOTA của `vmax` bị chi phối mạnh bởi một sequence; HP/CMC/interpolation cũng có video tăng, video giảm. Không quy tác động cho weather/camera hoặc mọi tình huống che khuất chỉ từ số tổng hợp.
+- Không có lặp nhiều seed hoặc nhiều lần chạy độc lập để ước lượng sai số và ý nghĩa thống kê. Slot dùng lại cache không tăng cỡ mẫu. Khác biệt nhỏ như CMC **0,023 điểm** là chênh lệch quan sát trong cặp đã lưu, không phải bảo đảm tổng quát.
+- Score trung bình video khác TrackEval combined; số IDS ở IoU 0,7 không đồng nhất AssA/HOTA trên dải alpha. Giảm IDS/FP hoặc tăng IDF1 đơn lẻ không đủ kết luận HOTA tăng. DetA tracking thay đổi không đồng nghĩa detector E10 được cải thiện.
+- Không dùng runtime đã cache để xếp hạng tốc độ; thời gian lưu gồm trạng thái cache/điều kiện chạy khác nhau. Tuning/holdout/test đã từng được xem trong lịch sử đồ án; không trình bày như bộ kiểm chứng hoàn toàn chưa sử dụng.
+- Đã đối chiếu 24 cấu hình với summary/per-sequence metrics lưu sẵn, cùng evaluation fingerprint và 8 video; kiểm tra checksum các artifacts nguồn và file cấu hình/selection đã khóa trước/sau. **Không gọi lại evaluator, tracker hoặc tuner**, không dùng bảng độ nhạy để thay winner sau khi xem test.
+
+Cách nói ngắn trên slide: **“Trong các mức đã khảo sát trên Tune-8, `vmax` nhạy nhất khi đặt prior vận tốc quá hẹp; tăng `conf` lên 0,40 đem lại cải thiện thêm lớn nhất. Combination không vượt OFAT winner. HP và CMC có lợi HOTA trong đúng cặp ablation, còn interpolation tạo đánh đổi FP/FN bất lợi cho HOTA; các kết luận đều phụ thuộc baseline và phạm vi thử.”**
 
 ## 5. Kết quả test cuối: TrackEval combined
 
@@ -300,4 +438,4 @@ Kiểm thử lượt cuối: **5 tests phân tích đạt**, gồm frame gaps/em
 
 Thư mục bàn giao Drive: [UCMCTrack E10](https://drive.google.com/drive/folders/11i-VSQWqPrC2Jq2jJXzDGGiju7JMmliy). Gói Before, gói report/code/analysis, gói notebook đã thực thi và gói After được giữ riêng để mỗi file dưới giới hạn upload 100 MiB; giải nén theo đường dẫn trong ZIP vào cùng project để mở các liên kết ảnh/notebook. Không kèm raw images hoặc detection CSV nguồn trong các gói kết quả này.
 
-Không có test-time tuning hoặc chạy lại detector trong lượt này. Test/holdout đã từng được xem trong lịch sử đồ án; không mô tả chúng là dữ liệu hoàn toàn chưa từng sử dụng. Các camera priors vẫn có sai số vật lý dù đã reviewed. Cần ablation có kiểm soát trên validation để lượng hóa riêng boundary/coasting/CMC/HP, và chạy chung evaluator trước khi so với thuật toán khác. Không dùng kết quả test này để tiếp tục chọn cấu hình rồi báo cáo cùng nó như một test độc lập.
+Không có test-time tuning hoặc chạy lại detector trong lượt này. Test/holdout đã từng được xem trong lịch sử đồ án; không mô tả chúng là dữ liệu hoàn toàn chưa từng sử dụng. Các camera priors vẫn có sai số vật lý dù đã reviewed. Ablation HP/CMC/interpolation hiện có trên Combination đã được lượng hóa tại mục 4.6; chưa có ablation độc lập boundary/coasting hoặc HP/CMC trên winner. Các kiểm chứng bổ sung và đối chiếu evaluator chung là hướng cho vòng nghiên cứu tiếp theo, không được thực hiện trong lần phân tích độ nhạy này. Không dùng kết quả test này để tiếp tục chọn cấu hình rồi báo cáo cùng nó như một test độc lập.

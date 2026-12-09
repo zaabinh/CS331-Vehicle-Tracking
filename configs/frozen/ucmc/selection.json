@@ -1,0 +1,46 @@
+{
+  "experiment_fingerprint": "d4f981c0a312b633b4001fc1fb9c30c0d2fa10a6046de4c77373600f39c9db31",
+  "config_id": "a7e561399cb53469",
+  "config": {
+    "conf": 0.4,
+    "high_score": 0.6,
+    "a1": 40.0,
+    "a2": 40.0,
+    "wx": 10.0,
+    "wy": 10.0,
+    "vmax": 15.0,
+    "max_age": 30,
+    "fps": 25,
+    "hp": true,
+    "interpolation": false,
+    "cmc": true,
+    "stabilize": false,
+    "preview_frames": 0,
+    "boundary_sigma": 10.0,
+    "horizon_margin_px": 0.0,
+    "class_mode": "shared_vote"
+  },
+  "method": "homography",
+  "fix_coasting": true,
+  "tuning_sequences": [
+    "MVI_20012",
+    "MVI_20051",
+    "MVI_20061",
+    "MVI_39771",
+    "MVI_39781",
+    "MVI_40991",
+    "MVI_63521",
+    "MVI_63554"
+  ],
+  "confirmation_sequences": [
+    "MVI_20052",
+    "MVI_39811",
+    "MVI_40732",
+    "MVI_40871"
+  ],
+  "selection_metric": "Class-agnostic Tune-8 sequence-mean HOTA rounded to 0.01, mean IDF1, mean MOTA, fewer IDS, lower HOTA standard deviation",
+  "evaluation_class_mode": "class_agnostic",
+  "calibration_sha256": "4f0dde187b0fa4ce04cacbef282924698891dd0a85c93116387b6f0637127fd4",
+  "handoff_sha256": "9545c8279545373d980954e7ec3c4154348797173bd9a1ea9d023ba3145a647b",
+  "test_executed_by_this_experiment": false
+}

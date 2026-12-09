@@ -131,17 +131,9 @@
     "summary": "Khởi tạo upstream và compatibility patch",
     "description": "Khởi tạo pinned UCMCTrack submodule nếu cần và kiểm tra/áp dụng patches/ucmc_compat.patch. Phát hiện patch đã áp dụng để không áp dụng lặp."
   },
-  "scripts/tracking/propose_camera_homographies.py": {
-    "summary": "Tạo H proposals từ camera specification",
-    "description": "Đọc mốc/kích thước trong camera proposal config, fit homography, tạo registry proposal, preview/contact sheet và trang review. Proposal cần người dùng xác nhận."
-  },
   "scripts/tracking/propose_physical_homographies.py": {
     "summary": "Tạo và duyệt physical camera proposals",
     "description": "Command propose dùng physical.py để fit camera từ điểm/đường và detection car, xuất ma trận, comparison, quality summary và input lock. Command approve lưu các sequence được người dùng duyệt qua calibration API."
-  },
-  "scripts/tracking/prepare_test_cameras.py": {
-    "summary": "Tạo draft cho camera test còn thiếu",
-    "description": "Đọc test_camera_drafts config và tạo proposal H cho test sequences chưa reviewed. Giữ camera đã reviewed, xuất preview/registry/provenance và để trạng thái draft cần review."
   },
   "scripts/tracking/inspect_tracking_geometry.py": {
     "summary": "CLI kiểm tra geometry trên detections",
@@ -151,30 +143,6 @@
     "summary": "Prewarm detection và CMC cache song song",
     "description": "Chọn sequence theo split và tính trước các cache dùng chung với runner theo run root, giảm thời gian chờ ở tracking run. Tái dùng cùng adapter và GMC loader."
   },
-  "scripts/tracking/prepare_tracking_cmc_cache.py": {
-    "summary": "Chuẩn bị test CMC cache cho thí nghiệm V3",
-    "description": "Helper lịch sử: chỉ tính cache cho đủ 40 test sequences sau khi val selection xác nhận CMC thắng. Ghi preparation lock và chạy các sequence song song."
-  },
-  "scripts/tracking/revalidate_tracking.py": {
-    "summary": "Chấm lại trials và follow-up V2",
-    "description": "Re-evaluate saved trials với protocol hiện tại, chạy các follow-up/reproduction được định nghĩa và tổng hợp leaderboard/best config cho workflow V2."
-  },
-  "scripts/tracking/refine_tracking.py": {
-    "summary": "Chạy thí nghiệm refinement V3 trên val",
-    "description": "Harness hữu hạn cho các biến thể refinement V3; tái lập control, chạy/evaluate toàn val, khóa input/checksums và lưu trials/leaderboard/best config."
-  },
-  "scripts/tracking/compare_tracking_cmc.py": {
-    "summary": "So V3, CMC và upstream control",
-    "description": "Chạy so sánh CMC trên val, khóa lựa chọn trước test và đối chiếu run/metrics có checksum. Tổng hợp per-sequence, camera groups và difficulty subsets."
-  },
-  "scripts/tracking/finalize_reviewed_tracking.py": {
-    "summary": "Val-select rồi test với reviewed snapshot",
-    "description": "Kiểm tra đủ 100 camera reviewed và fixed splits, khóa experiment context. So các candidate trên val rồi chạy test bằng config đã chọn; tái dùng helper từ compare_tracking_cmc."
-  },
-  "scripts/tracking/run_tracking_test.py": {
-    "summary": "Chạy test bằng cấu hình chọn trên val",
-    "description": "Đọc cấu hình val-selected, khóa selection/input/protocol rồi chạy tracking và evaluation trên test. Xuất completion và thống kê các nhóm difficulty."
-  },
   "scripts/tracking/audit_tracking_detections.py": {
     "summary": "Xuất detector audit theo sequence/split",
     "description": "Nạp canonical GT, annotation timeline, ignore regions và detector CSV, gọi detection_audit.audit_sequence rồi xuất bảng chẩn đoán detector."
@@ -183,10 +151,6 @@
     "summary": "Đối chiếu lỗi tracking với evaluation",
     "description": "Chạy tracking_cases.diagnose cho saved tracks, kết hợp detector audit để phân tích FN/FP/IDS và kiểm tra các count phù hợp evaluator trước khi báo cáo."
   },
-  "scripts/tracking/analyze_tracking_test.py": {
-    "summary": "Tổng hợp và vẽ các error cases trên test",
-    "description": "Xếp hạng cửa sổ/case, tổng hợp border FP, class/size FN, IDS và difficulty statistics. Vẽ các frame/figure và bảng dùng cho báo cáo lỗi test."
-  },
   "scripts/tracking/export_tracking_bundle.py": {
     "summary": "Xuất gói TrackEval chung cho val/test",
     "description": "Kiểm tra complete fixed split runs rồi đóng gói source tracks, evaluation inputs và per-class compact MOT. Giữ original frame mapping, ignore policy và provenance."
@@ -194,9 +158,5 @@
   "scripts/tracking/verify_tracking_bundle.py": {
     "summary": "Kiểm chứng bundle và metric agreement",
     "description": "Đọc lại bundle/MOT, đánh giá bằng cùng TrackEval/protocol và so với kết quả tham chiếu để xác nhận việc export không làm thay đổi metric."
-  },
-  "scripts/tracking/package_tracking_delivery.py": {
-    "summary": "Đóng gói bàn giao V3 lịch sử",
-    "description": "Packager theo artifact/path của delivery V3: yêu cầu completion và diagnostics/bundle verification, tạo ZIP cho outputs, analysis, calibration và tracked code, kiểm tra CRC/SHA256."
   }
 }

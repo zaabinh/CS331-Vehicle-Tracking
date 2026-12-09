@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from tqdm.auto import tqdm
 
-from scripts.tracking.run_tracking_test import aggregate_saved
+from src.tracking.evaluation import aggregate_saved
 from src.analysis.tracking_cases import BOX, diagnose, window_scores
 from src.tracking.common import fingerprint, sha256_file, write_json
 from src.tracking.evaluation import _iou

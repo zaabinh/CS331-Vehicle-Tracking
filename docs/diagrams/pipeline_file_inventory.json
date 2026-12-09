@@ -3,6 +3,8 @@
     "src/data",
     "src/tracking",
     "src/analysis",
+    "src/datasets",
+    "src/evaluation",
     "scripts/data",
     "scripts/tracking"
   ],
@@ -13,28 +15,26 @@
     "scripts/data/package_dataset.py",
     "scripts/data/prepare_dataset.py",
     "scripts/data/rebase_dataset.py",
-    "scripts/tracking/analyze_tracking_test.py",
     "scripts/tracking/audit_tracking_detections.py",
     "scripts/tracking/audit_tracking_errors.py",
-    "scripts/tracking/compare_tracking_cmc.py",
+    "scripts/tracking/demo.py",
+    "scripts/tracking/evaluate_tracking.py",
     "scripts/tracking/export_tracking_bundle.py",
-    "scripts/tracking/finalize_reviewed_tracking.py",
     "scripts/tracking/inspect_tracking_geometry.py",
-    "scripts/tracking/package_tracking_delivery.py",
-    "scripts/tracking/prepare_test_cameras.py",
-    "scripts/tracking/prepare_tracking_cmc_cache.py",
-    "scripts/tracking/propose_camera_homographies.py",
+    "scripts/tracking/prepare_evaluation.py",
     "scripts/tracking/propose_physical_homographies.py",
-    "scripts/tracking/refine_tracking.py",
-    "scripts/tracking/revalidate_tracking.py",
-    "scripts/tracking/run_tracking_test.py",
+    "scripts/tracking/run_tracking.py",
+    "scripts/tracking/run_ucmc_comparison.py",
+    "scripts/tracking/run_ucmc_single_seq.py",
     "scripts/tracking/setup_ucmc.py",
+    "scripts/tracking/sync_colab_code.py",
     "scripts/tracking/tracking_pipeline.py",
     "scripts/tracking/verify_tracking_bundle.py",
     "scripts/tracking/warm_tracking_cache.py",
     "src/analysis/__init__.py",
     "src/analysis/detection_audit.py",
     "src/analysis/tracking_cases.py",
+    "src/analysis/ucmc_comparison.py",
     "src/data/__init__.py",
     "src/data/canonical.py",
     "src/data/export_mot.py",
@@ -45,21 +45,36 @@
     "src/data/statistics.py",
     "src/data/utils.py",
     "src/data/validate.py",
+    "src/datasets/__init__.py",
+    "src/datasets/sequence.py",
+    "src/evaluation/__init__.py",
+    "src/evaluation/evaluate.py",
+    "src/evaluation/prepare.py",
+    "src/evaluation/trackeval_adapter.py",
+    "src/evaluation/types.py",
     "src/tracking/__init__.py",
     "src/tracking/calibration.py",
     "src/tracking/common.py",
+    "src/tracking/deepsort_adapter.py",
+    "src/tracking/detection_cache.py",
     "src/tracking/detections.py",
     "src/tracking/evaluation.py",
+    "src/tracking/export_mot.py",
+    "src/tracking/factory.py",
     "src/tracking/geometry.py",
     "src/tracking/gmc.py",
     "src/tracking/lifecycle.py",
+    "src/tracking/ocsort_adapter.py",
+    "src/tracking/ocsort_metadata.py",
     "src/tracking/physical.py",
     "src/tracking/review.py",
     "src/tracking/runner.py",
     "src/tracking/stabilize.py",
     "src/tracking/subsets.py",
     "src/tracking/trace.py",
-    "src/tracking/tuning.py"
+    "src/tracking/tuning.py",
+    "src/tracking/types.py",
+    "src/tracking/visualization.py"
   ],
   "imports": [
     {
@@ -131,18 +146,6 @@
       "dependency": "src/data/validate.py"
     },
     {
-      "caller": "scripts/tracking/analyze_tracking_test.py",
-      "dependency": "src/analysis/tracking_cases.py"
-    },
-    {
-      "caller": "scripts/tracking/analyze_tracking_test.py",
-      "dependency": "src/tracking/common.py"
-    },
-    {
-      "caller": "scripts/tracking/analyze_tracking_test.py",
-      "dependency": "src/tracking/evaluation.py"
-    },
-    {
       "caller": "scripts/tracking/audit_tracking_detections.py",
       "dependency": "src/analysis/detection_audit.py"
     },
@@ -159,20 +162,24 @@
       "dependency": "src/tracking/evaluation.py"
     },
     {
-      "caller": "scripts/tracking/compare_tracking_cmc.py",
-      "dependency": "src/tracking/common.py"
+      "caller": "scripts/tracking/demo.py",
+      "dependency": "scripts/tracking/run_tracking.py"
     },
     {
-      "caller": "scripts/tracking/compare_tracking_cmc.py",
-      "dependency": "src/tracking/evaluation.py"
+      "caller": "scripts/tracking/demo.py",
+      "dependency": "scripts/tracking/run_ucmc_single_seq.py"
     },
     {
-      "caller": "scripts/tracking/compare_tracking_cmc.py",
-      "dependency": "src/tracking/runner.py"
+      "caller": "scripts/tracking/demo.py",
+      "dependency": "src/datasets/sequence.py"
     },
     {
-      "caller": "scripts/tracking/compare_tracking_cmc.py",
-      "dependency": "src/tracking/subsets.py"
+      "caller": "scripts/tracking/demo.py",
+      "dependency": "src/tracking/visualization.py"
+    },
+    {
+      "caller": "scripts/tracking/evaluate_tracking.py",
+      "dependency": "src/evaluation/evaluate.py"
     },
     {
       "caller": "scripts/tracking/export_tracking_bundle.py",
@@ -181,26 +188,6 @@
     {
       "caller": "scripts/tracking/export_tracking_bundle.py",
       "dependency": "src/tracking/evaluation.py"
-    },
-    {
-      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
-      "dependency": "scripts/tracking/compare_tracking_cmc.py"
-    },
-    {
-      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
-      "dependency": "src/tracking/calibration.py"
-    },
-    {
-      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
-      "dependency": "src/tracking/common.py"
-    },
-    {
-      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
-      "dependency": "src/tracking/runner.py"
-    },
-    {
-      "caller": "scripts/tracking/finalize_reviewed_tracking.py",
-      "dependency": "src/tracking/subsets.py"
     },
     {
       "caller": "scripts/tracking/inspect_tracking_geometry.py",
@@ -219,36 +206,8 @@
       "dependency": "src/tracking/geometry.py"
     },
     {
-      "caller": "scripts/tracking/package_tracking_delivery.py",
-      "dependency": "src/tracking/common.py"
-    },
-    {
-      "caller": "scripts/tracking/prepare_test_cameras.py",
-      "dependency": "src/tracking/calibration.py"
-    },
-    {
-      "caller": "scripts/tracking/prepare_test_cameras.py",
-      "dependency": "src/tracking/common.py"
-    },
-    {
-      "caller": "scripts/tracking/prepare_tracking_cmc_cache.py",
-      "dependency": "src/tracking/common.py"
-    },
-    {
-      "caller": "scripts/tracking/prepare_tracking_cmc_cache.py",
-      "dependency": "src/tracking/detections.py"
-    },
-    {
-      "caller": "scripts/tracking/prepare_tracking_cmc_cache.py",
-      "dependency": "src/tracking/gmc.py"
-    },
-    {
-      "caller": "scripts/tracking/propose_camera_homographies.py",
-      "dependency": "src/tracking/calibration.py"
-    },
-    {
-      "caller": "scripts/tracking/propose_camera_homographies.py",
-      "dependency": "src/tracking/common.py"
+      "caller": "scripts/tracking/prepare_evaluation.py",
+      "dependency": "src/evaluation/__init__.py"
     },
     {
       "caller": "scripts/tracking/propose_physical_homographies.py",
@@ -263,44 +222,68 @@
       "dependency": "src/tracking/physical.py"
     },
     {
-      "caller": "scripts/tracking/refine_tracking.py",
+      "caller": "scripts/tracking/run_tracking.py",
+      "dependency": "src/data/ignore_regions.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking.py",
+      "dependency": "src/datasets/__init__.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking.py",
+      "dependency": "src/tracking/detection_cache.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking.py",
+      "dependency": "src/tracking/export_mot.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking.py",
+      "dependency": "src/tracking/factory.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking.py",
+      "dependency": "src/tracking/ocsort_adapter.py"
+    },
+    {
+      "caller": "scripts/tracking/run_tracking.py",
+      "dependency": "src/tracking/visualization.py"
+    },
+    {
+      "caller": "scripts/tracking/run_ucmc_comparison.py",
+      "dependency": "src/analysis/ucmc_comparison.py"
+    },
+    {
+      "caller": "scripts/tracking/run_ucmc_comparison.py",
       "dependency": "src/tracking/common.py"
     },
     {
-      "caller": "scripts/tracking/refine_tracking.py",
+      "caller": "scripts/tracking/run_ucmc_comparison.py",
       "dependency": "src/tracking/evaluation.py"
     },
     {
-      "caller": "scripts/tracking/refine_tracking.py",
+      "caller": "scripts/tracking/run_ucmc_comparison.py",
       "dependency": "src/tracking/runner.py"
     },
     {
-      "caller": "scripts/tracking/revalidate_tracking.py",
+      "caller": "scripts/tracking/run_ucmc_single_seq.py",
       "dependency": "src/tracking/common.py"
     },
     {
-      "caller": "scripts/tracking/revalidate_tracking.py",
-      "dependency": "src/tracking/evaluation.py"
+      "caller": "scripts/tracking/run_ucmc_single_seq.py",
+      "dependency": "src/tracking/detections.py"
     },
     {
-      "caller": "scripts/tracking/revalidate_tracking.py",
+      "caller": "scripts/tracking/run_ucmc_single_seq.py",
+      "dependency": "src/tracking/gmc.py"
+    },
+    {
+      "caller": "scripts/tracking/run_ucmc_single_seq.py",
+      "dependency": "src/tracking/lifecycle.py"
+    },
+    {
+      "caller": "scripts/tracking/run_ucmc_single_seq.py",
       "dependency": "src/tracking/runner.py"
-    },
-    {
-      "caller": "scripts/tracking/run_tracking_test.py",
-      "dependency": "src/tracking/common.py"
-    },
-    {
-      "caller": "scripts/tracking/run_tracking_test.py",
-      "dependency": "src/tracking/evaluation.py"
-    },
-    {
-      "caller": "scripts/tracking/run_tracking_test.py",
-      "dependency": "src/tracking/runner.py"
-    },
-    {
-      "caller": "scripts/tracking/run_tracking_test.py",
-      "dependency": "src/tracking/subsets.py"
     },
     {
       "caller": "scripts/tracking/tracking_pipeline.py",
@@ -371,6 +354,18 @@
       "dependency": "src/tracking/evaluation.py"
     },
     {
+      "caller": "src/analysis/ucmc_comparison.py",
+      "dependency": "src/analysis/tracking_cases.py"
+    },
+    {
+      "caller": "src/analysis/ucmc_comparison.py",
+      "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/analysis/ucmc_comparison.py",
+      "dependency": "src/tracking/evaluation.py"
+    },
+    {
       "caller": "src/data/export_mot.py",
       "dependency": "src/data/utils.py"
     },
@@ -387,8 +382,76 @@
       "dependency": "src/data/utils.py"
     },
     {
+      "caller": "src/datasets/__init__.py",
+      "dependency": "src/datasets/sequence.py"
+    },
+    {
+      "caller": "src/datasets/sequence.py",
+      "dependency": "src/tracking/detection_cache.py"
+    },
+    {
+      "caller": "src/datasets/sequence.py",
+      "dependency": "src/tracking/types.py"
+    },
+    {
+      "caller": "src/evaluation/__init__.py",
+      "dependency": "src/evaluation/prepare.py"
+    },
+    {
+      "caller": "src/evaluation/evaluate.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "src/evaluation/evaluate.py",
+      "dependency": "src/evaluation/trackeval_adapter.py"
+    },
+    {
+      "caller": "src/evaluation/prepare.py",
+      "dependency": "src/data/ignore_regions.py"
+    },
+    {
+      "caller": "src/evaluation/prepare.py",
+      "dependency": "src/data/utils.py"
+    },
+    {
+      "caller": "src/evaluation/prepare.py",
+      "dependency": "src/datasets/sequence.py"
+    },
+    {
+      "caller": "src/evaluation/prepare.py",
+      "dependency": "src/evaluation/types.py"
+    },
+    {
+      "caller": "src/evaluation/prepare.py",
+      "dependency": "src/tracking/export_mot.py"
+    },
+    {
+      "caller": "src/evaluation/prepare.py",
+      "dependency": "src/tracking/types.py"
+    },
+    {
+      "caller": "src/evaluation/trackeval_adapter.py",
+      "dependency": "src/evaluation/prepare.py"
+    },
+    {
+      "caller": "src/evaluation/trackeval_adapter.py",
+      "dependency": "src/tracking/types.py"
+    },
+    {
+      "caller": "src/evaluation/types.py",
+      "dependency": "src/tracking/types.py"
+    },
+    {
       "caller": "src/tracking/calibration.py",
       "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/deepsort_adapter.py",
+      "dependency": "src/tracking/types.py"
+    },
+    {
+      "caller": "src/tracking/detection_cache.py",
+      "dependency": "src/tracking/types.py"
     },
     {
       "caller": "src/tracking/detections.py",
@@ -403,12 +466,32 @@
       "dependency": "src/tracking/common.py"
     },
     {
+      "caller": "src/tracking/export_mot.py",
+      "dependency": "src/tracking/types.py"
+    },
+    {
+      "caller": "src/tracking/factory.py",
+      "dependency": "src/tracking/deepsort_adapter.py"
+    },
+    {
+      "caller": "src/tracking/factory.py",
+      "dependency": "src/tracking/ocsort_adapter.py"
+    },
+    {
       "caller": "src/tracking/geometry.py",
       "dependency": "src/tracking/detections.py"
     },
     {
       "caller": "src/tracking/gmc.py",
       "dependency": "src/tracking/common.py"
+    },
+    {
+      "caller": "src/tracking/ocsort_adapter.py",
+      "dependency": "src/tracking/ocsort_metadata.py"
+    },
+    {
+      "caller": "src/tracking/ocsort_adapter.py",
+      "dependency": "src/tracking/types.py"
     },
     {
       "caller": "src/tracking/review.py",
@@ -485,10 +568,14 @@
     {
       "caller": "src/tracking/tuning.py",
       "dependency": "src/tracking/runner.py"
+    },
+    {
+      "caller": "src/tracking/visualization.py",
+      "dependency": "src/tracking/types.py"
     }
   ],
   "data_files": 16,
-  "tracking_files": 38,
+  "tracking_files": 51,
   "file_details": {
     "scripts/data/archive_raw.py": {
       "summary": "Backup raw v\u00e0 x\u00e1c minh checksum",
@@ -640,18 +727,6 @@
         }
       ]
     },
-    "scripts/tracking/analyze_tracking_test.py": {
-      "summary": "T\u1ed5ng h\u1ee3p v\u00e0 v\u1ebd c\u00e1c error cases tr\u00ean test",
-      "description": "X\u1ebfp h\u1ea1ng c\u1eeda s\u1ed5/case, t\u1ed5ng h\u1ee3p border FP, class/size FN, IDS v\u00e0 difficulty statistics. V\u1ebd c\u00e1c frame/figure v\u00e0 b\u1ea3ng d\u00f9ng cho b\u00e1o c\u00e1o l\u1ed7i test.",
-      "definitions": [
-        {
-          "name": "main",
-          "kind": "function",
-          "line": 24,
-          "doc": ""
-        }
-      ]
-    },
     "scripts/tracking/audit_tracking_detections.py": {
       "summary": "Xu\u1ea5t detector audit theo sequence/split",
       "description": "N\u1ea1p canonical GT, annotation timeline, ignore regions v\u00e0 detector CSV, g\u1ecdi detection_audit.audit_sequence r\u1ed3i xu\u1ea5t b\u1ea3ng ch\u1ea9n \u0111o\u00e1n detector.",
@@ -676,44 +751,32 @@
         }
       ]
     },
-    "scripts/tracking/compare_tracking_cmc.py": {
-      "summary": "So V3, CMC v\u00e0 upstream control",
-      "description": "Ch\u1ea1y so s\u00e1nh CMC tr\u00ean val, kh\u00f3a l\u1ef1a ch\u1ecdn tr\u01b0\u1edbc test v\u00e0 \u0111\u1ed1i chi\u1ebfu run/metrics c\u00f3 checksum. T\u1ed5ng h\u1ee3p per-sequence, camera groups v\u00e0 difficulty subsets.",
+    "scripts/tracking/demo.py": {
+      "summary": "Run one complete sequence with a frozen tracker and export a demo MP4.",
+      "description": "Run one complete sequence with a frozen tracker and export a demo MP4.",
       "definitions": [
         {
-          "name": "read_json",
+          "name": "run_demo",
           "kind": "function",
-          "line": 30,
-          "doc": "Read an experiment artifact without changing it."
-        },
-        {
-          "name": "upstream_config",
-          "kind": "function",
-          "line": 35,
-          "doc": "Use upstream HP/CMC and tuned parameters, without our algorithm changes."
-        },
-        {
-          "name": "rank",
-          "kind": "function",
-          "line": 40,
-          "doc": "Apply the existing val selection rule, with lower counts/time as ties."
-        },
-        {
-          "name": "verified_result",
-          "kind": "function",
-          "line": 45,
-          "doc": "Reuse metrics only when protocol, predictions and completed outputs agree."
-        },
-        {
-          "name": "compare_sequences",
-          "kind": "function",
-          "line": 70,
-          "doc": "Export paired differences and camera-state groups from saved metric arrays."
+          "line": 13,
+          "doc": "Keep the frozen settings; only resolve input/output paths for this run."
         },
         {
           "name": "main",
           "kind": "function",
-          "line": 89,
+          "line": 78,
+          "doc": ""
+        }
+      ]
+    },
+    "scripts/tracking/evaluate_tracking.py": {
+      "summary": "B\u01b0\u1edbc 6: t\u00ednh HOTA/CLEAR/Identity tr\u00ean bundle \u0111\u00e3 prepared.",
+      "description": "B\u01b0\u1edbc 6: t\u00ednh HOTA/CLEAR/Identity tr\u00ean bundle \u0111\u00e3 prepared.\n\npython scripts/tracking/evaluate_tracking.py --config configs/metrics.yaml --run-name metrics_001",
+      "definitions": [
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 16,
           "doc": ""
         }
       ]
@@ -754,36 +817,6 @@
         }
       ]
     },
-    "scripts/tracking/finalize_reviewed_tracking.py": {
-      "summary": "Val-select r\u1ed3i test v\u1edbi reviewed snapshot",
-      "description": "Ki\u1ec3m tra \u0111\u1ee7 100 camera reviewed v\u00e0 fixed splits, kh\u00f3a experiment context. So c\u00e1c candidate tr\u00ean val r\u1ed3i ch\u1ea1y test b\u1eb1ng config \u0111\u00e3 ch\u1ecdn; t\u00e1i d\u00f9ng helper t\u1eeb compare_tracking_cmc.",
-      "definitions": [
-        {
-          "name": "candidate_configs",
-          "kind": "function",
-          "line": 35,
-          "doc": "Keep numeric parameters fixed and compare the two v3 CMC states."
-        },
-        {
-          "name": "lock_json",
-          "kind": "function",
-          "line": 44,
-          "doc": "Reject resume when the frozen experiment context has changed."
-        },
-        {
-          "name": "evaluate_trial",
-          "kind": "function",
-          "line": 51,
-          "doc": "Run one entire split, enforcing reviewed cameras and the same protocol."
-        },
-        {
-          "name": "main",
-          "kind": "function",
-          "line": 87,
-          "doc": ""
-        }
-      ]
-    },
     "scripts/tracking/inspect_tracking_geometry.py": {
       "summary": "CLI ki\u1ec3m tra geometry tr\u00ean detections",
       "description": "Snapshot registry m\u1ed9t l\u1ea7n, normalize/filter detections theo conf v\u00e0 g\u1ecdi geometry.inspect_geometry. Ghi summary, risky detections, source/code hashes v\u00e0 ph\u00e1t hi\u1ec7n input thay \u0111\u1ed5i; kh\u00f4ng c\u1ea7n \u1ea3nh/GT.",
@@ -796,69 +829,15 @@
         }
       ]
     },
-    "scripts/tracking/package_tracking_delivery.py": {
-      "summary": "\u0110\u00f3ng g\u00f3i b\u00e0n giao V3 l\u1ecbch s\u1eed",
-      "description": "Packager theo artifact/path c\u1ee7a delivery V3: y\u00eau c\u1ea7u completion v\u00e0 diagnostics/bundle verification, t\u1ea1o ZIP cho outputs, analysis, calibration v\u00e0 tracked code, ki\u1ec3m tra CRC/SHA256.",
-      "definitions": [
-        {
-          "name": "files",
-          "kind": "function",
-          "line": 16,
-          "doc": ""
-        },
-        {
-          "name": "archive",
-          "kind": "function",
-          "line": 20,
-          "doc": "Use workspace-relative paths and verify every archived member's CRC."
-        },
-        {
-          "name": "main",
-          "kind": "function",
-          "line": 42,
-          "doc": ""
-        }
-      ]
-    },
-    "scripts/tracking/prepare_test_cameras.py": {
-      "summary": "T\u1ea1o draft cho camera test c\u00f2n thi\u1ebfu",
-      "description": "\u0110\u1ecdc test_camera_drafts config v\u00e0 t\u1ea1o proposal H cho test sequences ch\u01b0a reviewed. Gi\u1eef camera \u0111\u00e3 reviewed, xu\u1ea5t preview/registry/provenance v\u00e0 \u0111\u1ec3 tr\u1ea1ng th\u00e1i draft c\u1ea7n review.",
+    "scripts/tracking/prepare_evaluation.py": {
+      "summary": "Chu\u1ea9n b\u1ecb m\u1ed9t sequence, ch\u01b0a t\u00ednh metrics ho\u1eb7c c\u00e0i TrackEval.",
+      "description": "Chu\u1ea9n b\u1ecb m\u1ed9t sequence, ch\u01b0a t\u00ednh metrics ho\u1eb7c c\u00e0i TrackEval.\n\n.venv/Scripts/python.exe scripts/tracking/prepare_evaluation.py --config configs/evaluation.yaml --run-name val_001",
       "definitions": [
         {
           "name": "main",
           "kind": "function",
-          "line": 21,
+          "line": 17,
           "doc": ""
-        }
-      ]
-    },
-    "scripts/tracking/prepare_tracking_cmc_cache.py": {
-      "summary": "Chu\u1ea9n b\u1ecb test CMC cache cho th\u00ed nghi\u1ec7m V3",
-      "description": "Helper l\u1ecbch s\u1eed: ch\u1ec9 t\u00ednh cache cho \u0111\u1ee7 40 test sequences sau khi val selection x\u00e1c nh\u1eadn CMC th\u1eafng. Ghi preparation lock v\u00e0 ch\u1ea1y c\u00e1c sequence song song.",
-      "definitions": [
-        {
-          "name": "prepare_sequence",
-          "kind": "function",
-          "line": 27,
-          "doc": "Use the same cache writer as tracking; isolate OpenCV RNG per process."
-        },
-        {
-          "name": "main",
-          "kind": "function",
-          "line": 60,
-          "doc": ""
-        }
-      ]
-    },
-    "scripts/tracking/propose_camera_homographies.py": {
-      "summary": "T\u1ea1o H proposals t\u1eeb camera specification",
-      "description": "\u0110\u1ecdc m\u1ed1c/k\u00edch th\u01b0\u1edbc trong camera proposal config, fit homography, t\u1ea1o registry proposal, preview/contact sheet v\u00e0 trang review. Proposal c\u1ea7n ng\u01b0\u1eddi d\u00f9ng x\u00e1c nh\u1eadn.",
-      "definitions": [
-        {
-          "name": "propose",
-          "kind": "function",
-          "line": 27,
-          "doc": "Keep physical priors and provisional grouping separate from approval."
         }
       ]
     },
@@ -910,56 +889,86 @@
         }
       ]
     },
-    "scripts/tracking/refine_tracking.py": {
-      "summary": "Ch\u1ea1y th\u00ed nghi\u1ec7m refinement V3 tr\u00ean val",
-      "description": "Harness h\u1eefu h\u1ea1n cho c\u00e1c bi\u1ebfn th\u1ec3 refinement V3; t\u00e1i l\u1eadp control, ch\u1ea1y/evaluate to\u00e0n val, kh\u00f3a input/checksums v\u00e0 l\u01b0u trials/leaderboard/best config.",
+    "scripts/tracking/run_tracking.py": {
+      "summary": "Ch\u1ea1y m\u1ed9t sequence: DeepSORT/OC-SORT -> prediction, CSV chi ti\u1ebft v\u00e0 video.",
+      "description": "Ch\u1ea1y m\u1ed9t sequence: DeepSORT/OC-SORT -> prediction, CSV chi ti\u1ebft v\u00e0 video.\n\n    .venv/Scripts/python.exe scripts/tracking/run_tracking.py --synthetic --run-name demo_001\n    .venv/Scripts/python.exe scripts/tracking/run_tracking.py --synthetic --tracker OC-SORT --run-name oc_demo_001\n    .venv/Scripts/python.exe scripts/tracking/run_tracking.py --config configs/deepsort.yaml --run-name val_001\n    .venv/Scripts/python.exe scripts/tracking/run_tracking.py --config configs/ocsort.yaml --run-name tune_001 --no-video\n\nKh\u00f4ng t\u00ednh metrics, kh\u00f4ng \u0111\u1ebfm xe, kh\u00f4ng ghi \u0111\u00e8 m\u1ed9t th\u01b0 m\u1ee5c l\u1ea7n ch\u1ea1y \u0111\u00e3 t\u1ed3n t\u1ea1i.",
       "definitions": [
         {
-          "name": "main",
+          "name": "run_tracking",
           "kind": "function",
           "line": 39,
-          "doc": ""
+          "doc": "Ch\u1ea1y \u0111\u1ed3ng b\u1ed9 v\u00e0 tr\u1ea3 \u0111\u01b0\u1eddng d\u1eabn k\u1ebft qu\u1ea3; m\u1ed7i l\u1ea7n g\u1ecdi t\u1ea1o m\u1ed9t tracker m\u1edbi."
         },
         {
-          "name": "finalize",
+          "name": "make_synthetic_sequence",
           "kind": "function",
-          "line": 198,
-          "doc": "Rank completed trials and point to the actual selected run without copying."
+          "line": 197,
+          "doc": "T\u1ea1o 6 \u1ea3nh c\u00f3 c\u00f9ng patch chuy\u1ec3n \u0111\u1ed9ng; frame 4 c\u1ed1 \u00fd kh\u00f4ng c\u00f3 detection."
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 249,
+          "doc": ""
         }
       ]
     },
-    "scripts/tracking/revalidate_tracking.py": {
-      "summary": "Ch\u1ea5m l\u1ea1i trials v\u00e0 follow-up V2",
-      "description": "Re-evaluate saved trials v\u1edbi protocol hi\u1ec7n t\u1ea1i, ch\u1ea1y c\u00e1c follow-up/reproduction \u0111\u01b0\u1ee3c \u0111\u1ecbnh ngh\u0129a v\u00e0 t\u1ed5ng h\u1ee3p leaderboard/best config cho workflow V2.",
+    "scripts/tracking/run_ucmc_comparison.py": {
+      "summary": "Reproduce the fixed E10 before/after comparison without tuning on test.",
+      "description": "Reproduce the fixed E10 before/after comparison without tuning on test.",
       "definitions": [
         {
-          "name": "score_trial",
+          "name": "main",
           "kind": "function",
-          "line": 22,
+          "line": 16,
+          "doc": "Run frozen trackers, evaluate saved predictions, or reconstruct errors."
+        }
+      ]
+    },
+    "scripts/tracking/run_ucmc_single_seq.py": {
+      "summary": "Isolated single-sequence runner for UCMCTrack using zaabinh/CS331-Vehicle-Tracking modules.",
+      "description": "Isolated single-sequence runner for UCMCTrack using zaabinh/CS331-Vehicle-Tracking modules.",
+      "definitions": [
+        {
+          "name": "_parse_seqinfo",
+          "kind": "function",
+          "line": 34,
+          "doc": ""
+        },
+        {
+          "name": "_load_frozen_params",
+          "kind": "function",
+          "line": 52,
+          "doc": ""
+        },
+        {
+          "name": "_load_calibration_record",
+          "kind": "function",
+          "line": 103,
+          "doc": ""
+        },
+        {
+          "name": "_load_normalized_detections",
+          "kind": "function",
+          "line": 118,
+          "doc": ""
+        },
+        {
+          "name": "_find_images",
+          "kind": "function",
+          "line": 171,
+          "doc": ""
+        },
+        {
+          "name": "run_single_sequence",
+          "kind": "function",
+          "line": 189,
           "doc": ""
         },
         {
           "name": "main",
           "kind": "function",
-          "line": 65,
-          "doc": ""
-        },
-        {
-          "name": "finalize",
-          "kind": "function",
-          "line": 218,
-          "doc": "Make the best/baseline artifacts directly usable by the analysis notebook."
-        }
-      ]
-    },
-    "scripts/tracking/run_tracking_test.py": {
-      "summary": "Ch\u1ea1y test b\u1eb1ng c\u1ea5u h\u00ecnh ch\u1ecdn tr\u00ean val",
-      "description": "\u0110\u1ecdc c\u1ea5u h\u00ecnh val-selected, kh\u00f3a selection/input/protocol r\u1ed3i ch\u1ea1y tracking v\u00e0 evaluation tr\u00ean test. Xu\u1ea5t completion v\u00e0 th\u1ed1ng k\u00ea c\u00e1c nh\u00f3m difficulty.",
-      "definitions": [
-        {
-          "name": "main",
-          "kind": "function",
-          "line": 26,
+          "line": 385,
           "doc": ""
         }
       ]
@@ -976,6 +985,42 @@
         }
       ]
     },
+    "scripts/tracking/sync_colab_code.py": {
+      "summary": "Sync source to a managed Drive folder, or freeze it for one Colab run.",
+      "description": "Sync source to a managed Drive folder, or freeze it for one Colab run.\n\nWindows: python scripts/tracking/sync_colab_code.py --destination \"G:/My Drive/.../code\" --watch\nColab: python .../scripts/tracking/sync_colab_code.py --destination /content/.../code --snapshot\nOnly explicitly listed code/config/docs are copied; dataset, .git and .venv stay local.",
+      "definitions": [
+        {
+          "name": "source_files",
+          "kind": "function",
+          "line": 25,
+          "doc": "Explicit allowlist avoids uploading weights, images, credentials and outputs."
+        },
+        {
+          "name": "safe_target",
+          "kind": "function",
+          "line": 43,
+          "doc": ""
+        },
+        {
+          "name": "write_atomic",
+          "kind": "function",
+          "line": 52,
+          "doc": ""
+        },
+        {
+          "name": "sync_once",
+          "kind": "function",
+          "line": 65,
+          "doc": ""
+        },
+        {
+          "name": "main",
+          "kind": "function",
+          "line": 116,
+          "doc": ""
+        }
+      ]
+    },
     "scripts/tracking/tracking_pipeline.py": {
       "summary": "CLI camera, adapter, run, eval v\u00e0 tune",
       "description": "Entry point c\u00e1c command prepare-camera/status/adapt/run/evaluate/smoke/tune/confirm-val v\u00e0 aliases. Tune tr\u00ean Tune-8, x\u00e1c nh\u1eadn Hold-out-4 sau khi kh\u00f3a c\u1ea5u h\u00ecnh; h\u1ed7 tr\u1ee3 tqdm notebook. Kh\u00f4ng ch\u1ea1y l\u1ea1i YOLO.",
@@ -989,25 +1034,25 @@
         {
           "name": "ProgressHandler",
           "kind": "class",
-          "line": 308,
+          "line": 314,
           "doc": "Turn the pipeline's progress log lines into tqdm bars."
         },
         {
           "name": "ProgressHandler.__init__",
           "kind": "function",
-          "line": 317,
+          "line": 323,
           "doc": ""
         },
         {
           "name": "ProgressHandler.emit",
           "kind": "function",
-          "line": 326,
+          "line": 332,
           "doc": ""
         },
         {
           "name": "ProgressHandler.close",
           "kind": "function",
-          "line": 365,
+          "line": 371,
           "doc": ""
         }
       ]
@@ -1084,26 +1129,62 @@
         {
           "name": "window_scores",
           "kind": "function",
-          "line": 178,
+          "line": 185,
           "doc": "Rank full-length windows by errors/GT; these are not HOTA scores."
         },
         {
           "name": "draw_frame",
           "kind": "function",
-          "line": 200,
+          "line": 207,
           "doc": "Draw GT, matched tracks and error evidence on the original image."
         },
         {
           "name": "comparison_frame",
           "kind": "function",
-          "line": 248,
+          "line": 259,
           "doc": "Return a baseline/best comparison with shared frame and image scale."
         },
         {
           "name": "export_clip",
           "kind": "function",
-          "line": 263,
+          "line": 274,
           "doc": "Save a browser-friendly GIF; sample frames at their original timing."
+        }
+      ]
+    },
+    "src/analysis/ucmc_comparison.py": {
+      "summary": "Compare frozen UCMC runs and explain saved errors without retuning.",
+      "description": "Compare frozen UCMC runs and explain saved errors without retuning.",
+      "definitions": [
+        {
+          "name": "compare_runs",
+          "kind": "function",
+          "line": 21,
+          "doc": "Reject mismatched inputs and write combined and per-sequence comparisons."
+        },
+        {
+          "name": "load_case",
+          "kind": "function",
+          "line": 92,
+          "doc": "Load one sequence on demand to keep the interactive viewer small."
+        },
+        {
+          "name": "fn_detection_context",
+          "kind": "function",
+          "line": 116,
+          "doc": "Separate missed GT by available exported boxes, without assigning causes."
+        },
+        {
+          "name": "error_strata",
+          "kind": "function",
+          "line": 148,
+          "doc": "Describe matched/missed observations by source attributes, with denominators."
+        },
+        {
+          "name": "analyze_errors",
+          "kind": "function",
+          "line": 175,
+          "doc": "Verify CLEAR counts for both runs and cache compact evidence per sequence."
         }
       ]
     },
@@ -1153,9 +1234,15 @@
       "description": "T\u1ea1o union mask b\u1eb1ng integral image, t\u00ednh t\u1ef7 l\u1ec7 giao tr\u00ean ph\u1ea7n bbox nh\u00ecn th\u1ea5y. \u0110\u01b0\u1ee3c evaluation/analysis d\u00f9ng \u0111\u1ec3 l\u1ecdc GT v\u00e0 prediction theo threshold m\u00e0 kh\u00f4ng \u0111\u1ebfm \u0111\u00f4i v\u00f9ng ch\u1ed3ng l\u1eb7p.",
       "definitions": [
         {
+          "name": "load_ignored_regions",
+          "kind": "function",
+          "line": 9,
+          "doc": "Read sequence-specific XYWH for display; never filter tracker input."
+        },
+        {
           "name": "filter_ignored_boxes",
           "kind": "function",
-          "line": 7,
+          "line": 33,
           "doc": "Remove boxes whose visible area overlaps ignore regions by threshold."
         }
       ]
@@ -1277,6 +1364,208 @@
           "kind": "function",
           "line": 66,
           "doc": "\u0110\u1ed1i chi\u1ebfu file export v\u1edbi canonical v\u00e0 ghi validation report."
+        }
+      ]
+    },
+    "src/datasets/__init__.py": {
+      "summary": "Kh\u1edfi t\u1ea1o Python package",
+      "description": "\u0110\u00e1nh d\u1ea5u th\u01b0 m\u1ee5c l\u00e0 Python package; kh\u00f4ng c\u00f3 b\u01b0\u1edbc x\u1eed l\u00fd pipeline ri\u00eang trong file hi\u1ec7n t\u1ea1i.",
+      "definitions": []
+    },
+    "src/datasets/sequence.py": {
+      "summary": "\u0110\u1ecdc sequence MOT-style v\u00e0 prediction CSV theo h\u1ee3p \u0111\u1ed3ng c\u1ee7a nh\u00f3m.",
+      "description": "\u0110\u1ecdc sequence MOT-style v\u00e0 prediction CSV theo h\u1ee3p \u0111\u1ed3ng c\u1ee7a nh\u00f3m.\n\nMetadata c\u00f3 m\u1ed9t ngu\u1ed3n duy nh\u1ea5t l\u00e0 seqinfo.ini. Kh\u00f4ng \u0111\u1ecdc gt/gt.txt l\u00e0m\ndetection v\u00e0 kh\u00f4ng lo\u1ea1i frame thi\u1ebfu annotation \u1edf giai \u0111o\u1ea1n ch\u1ea1y tracker.",
+      "definitions": [
+        {
+          "name": "SequenceConfig",
+          "kind": "class",
+          "line": 20,
+          "doc": "C\u1ea5u h\u00ecnh \u0111\u00e3 \u0111\u01b0\u1ee3c \u0111\u1ecdc: c\u00e1c \u0111\u01b0\u1eddng d\u1eabn \u0111\u1ec1u l\u00e0 \u0111\u01b0\u1eddng d\u1eabn tuy\u1ec7t \u0111\u1ed1i."
+        },
+        {
+          "name": "read_sequence_info",
+          "kind": "function",
+          "line": 30,
+          "doc": "\u0110\u1ecdc metadata t\u1eeb INI; \u1ea3nh export c\u1ee7a project \u0111\u01b0\u1ee3c \u0111\u00e1nh s\u1ed1 6 ch\u1eef s\u1ed1."
+        },
+        {
+          "name": "load_sequence_config",
+          "kind": "function",
+          "line": 65,
+          "doc": "\u0110\u1ecdc directory, detections_file v\u00e0 classes_file; metadata l\u1ea5y t\u1eeb INI."
+        },
+        {
+          "name": "SequenceReader",
+          "kind": "class",
+          "line": 144,
+          "doc": "Cache detection m\u1ed9t l\u1ea7n; \u0111\u1ecdc \u1ea3nh l\u1ea7n l\u01b0\u1ee3t \u0111\u1ec3 kh\u00f4ng gi\u1eef c\u1ea3 video trong RAM."
+        },
+        {
+          "name": "SequenceReader.__init__",
+          "kind": "function",
+          "line": 147,
+          "doc": ""
+        },
+        {
+          "name": "SequenceReader.frame_path",
+          "kind": "function",
+          "line": 154,
+          "doc": "Kh\u00f4ng cho \u0111\u1ecdc frame ngo\u00e0i mi\u1ec1n \u0111\u00e3 khai b\u00e1o trong metadata."
+        },
+        {
+          "name": "SequenceReader.read_frame",
+          "kind": "function",
+          "line": 162,
+          "doc": "Tr\u1ea3 \u1ea3nh BGR uint8, quy \u01b0\u1edbc m\u1eb7c \u0111\u1ecbnh c\u1ee7a OpenCV, ch\u01b0a chuy\u1ec3n RGB."
+        },
+        {
+          "name": "SequenceReader.get_detections",
+          "kind": "function",
+          "line": 191,
+          "doc": "Tr\u1ea3 list m\u1edbi \u0111\u1ec3 code g\u1ecdi kh\u00f4ng s\u1eeda nh\u1ea7m cache b\u00ean trong."
+        },
+        {
+          "name": "SequenceReader.__iter__",
+          "kind": "function",
+          "line": 196,
+          "doc": "Duy\u1ec7t \u0111\u1ea7y \u0111\u1ee7 frame, k\u1ec3 c\u1ea3 khi CSV kh\u00f4ng c\u00f3 detection \u1edf frame \u0111\u00f3."
+        }
+      ]
+    },
+    "src/evaluation/__init__.py": {
+      "summary": "Kh\u1edfi t\u1ea1o Python package",
+      "description": "\u0110\u00e1nh d\u1ea5u th\u01b0 m\u1ee5c l\u00e0 Python package; kh\u00f4ng c\u00f3 b\u01b0\u1edbc x\u1eed l\u00fd pipeline ri\u00eang trong file hi\u1ec7n t\u1ea1i.",
+      "definitions": []
+    },
+    "src/evaluation/evaluate.py": {
+      "summary": "G\u1ecdi metric ch\u00ednh th\u1ee9c c\u1ee7a TrackEval; kh\u00f4ng t\u1ef1 c\u00e0i l\u1ea1i c\u00f4ng th\u1ee9c metric.",
+      "description": "G\u1ecdi metric ch\u00ednh th\u1ee9c c\u1ee7a TrackEval; kh\u00f4ng t\u1ef1 c\u00e0i l\u1ea1i c\u00f4ng th\u1ee9c metric.",
+      "definitions": [
+        {
+          "name": "_threshold",
+          "kind": "function",
+          "line": 22,
+          "doc": ""
+        },
+        {
+          "name": "make_clear_metric",
+          "kind": "function",
+          "line": 29,
+          "doc": "Build TrackEval CLEAR metric, optionally resetting prev_timestep_tracker_id on empty frames."
+        },
+        {
+          "name": "evaluate_data",
+          "kind": "function",
+          "line": 122,
+          "doc": "Nh\u1eadn d\u1eef li\u1ec7u adapter v\u00e0 tr\u1ea3 to\u00e0n b\u1ed9 k\u1ebft qu\u1ea3 engine, \u0111\u01a1n v\u1ecb t\u1ef7 l\u1ec7 g\u1ed1c."
+        },
+        {
+          "name": "_json_value",
+          "kind": "function",
+          "line": 152,
+          "doc": ""
+        },
+        {
+          "name": "evaluate_bundle",
+          "kind": "function",
+          "line": 164,
+          "doc": "M\u1ed9t sequence/m\u1ed9t l\u1ea7n ch\u1ea1y. Kh\u00f4ng l\u1ea5y trung b\u00ecnh \u0111\u01a1n gi\u1ea3n gi\u1eefa sequence."
+        }
+      ]
+    },
+    "src/evaluation/prepare.py": {
+      "summary": "Chu\u1ea9n b\u1ecb GT/prediction cho protocol c\u1ee7a d\u1ef1 \u00e1n, kh\u00f4ng t\u00ednh metrics.",
+      "description": "Chu\u1ea9n b\u1ecb GT/prediction cho protocol c\u1ee7a d\u1ef1 \u00e1n, kh\u00f4ng t\u00ednh metrics.\n\nGi\u1eef frame ID g\u1ed1c. Evaluator B\u01b0\u1edbc 6 B\u1eaeT BU\u1ed8C d\u00f9ng evaluated_frames.csv \u0111\u1ec3\nlo\u1ea1i timestep ch\u01b0a g\u00e1n nh\u00e3n, kh\u00f4ng \u0111\u01b0\u1ee3c coi timeline tr\u1ed1ng l\u00e0 GT negative.",
+      "definitions": [
+        {
+          "name": "_csv_rows",
+          "kind": "function",
+          "line": 27,
+          "doc": "GT/prediction kh\u00f4ng header; file r\u1ed7ng h\u1ee3p l\u1ec7 khi kh\u00f4ng c\u00f3 \u0111\u1ed1i t\u01b0\u1ee3ng."
+        },
+        {
+          "name": "_metadata_rows",
+          "kind": "function",
+          "line": 40,
+          "doc": "Metadata c\u00f3 th\u1ec3 c\u00f3 th\u00eam c\u1ed9t (density, attributes_json...) v\u00e0 sequence kh\u00e1c."
+        },
+        {
+          "name": "_frame_set",
+          "kind": "function",
+          "line": 58,
+          "doc": ""
+        },
+        {
+          "name": "_read_gt",
+          "kind": "function",
+          "line": 71,
+          "doc": ""
+        },
+        {
+          "name": "_read_predictions",
+          "kind": "function",
+          "line": 91,
+          "doc": ""
+        },
+        {
+          "name": "_regions",
+          "kind": "function",
+          "line": 113,
+          "doc": ""
+        },
+        {
+          "name": "prepare_evaluation",
+          "kind": "function",
+          "line": 126,
+          "doc": "T\u1ea1o bundle m\u1edbi sau khi validate to\u00e0n b\u1ed9 d\u1eef li\u1ec7u, gi\u1eef nguy\u00ean c\u00e1c file ngu\u1ed3n."
+        }
+      ]
+    },
+    "src/evaluation/trackeval_adapter.py": {
+      "summary": "Chuy\u1ec3n bundle B\u01b0\u1edbc 5 sang dictionary metric API c\u1ee7a TrackEval.",
+      "description": "Chuy\u1ec3n bundle B\u01b0\u1edbc 5 sang dictionary metric API c\u1ee7a TrackEval.\n\nKh\u00f4ng d\u00f9ng loader pedestrian/MOT17, kh\u00f4ng l\u1ecdc ignore l\u1ea7n n\u1eefa. Frame thi\u1ebfu nh\u00e3n\n\u0111\u01b0\u1ee3c b\u1ecf kh\u1ecfi danh s\u00e1ch timestep, kh\u00f4ng bi\u1ebfn th\u00e0nh frame negative gi\u1ea3.",
+      "definitions": [
+        {
+          "name": "box_iou",
+          "kind": "function",
+          "line": 17,
+          "doc": "IoU xywh li\u00ean t\u1ee5c: kh\u00f4ng +1 pixel, kh\u00f4ng clip box g\u1ed1c v\u00e0o \u1ea3nh."
+        },
+        {
+          "name": "build_metric_data",
+          "kind": "function",
+          "line": 36,
+          "doc": "Remap ID RI\u00caNG cho GT/prediction; kh\u00f4ng \u00e9p danh t\u00ednh hai b\u00ean b\u1eb1ng nhau."
+        },
+        {
+          "name": "load_metric_bundle",
+          "kind": "function",
+          "line": 81,
+          "doc": "\u0110\u1ecdc bundle \u0111\u00e3 prepared; kh\u00f4ng y\u00eau c\u1ea7u \u1ea3nh ho\u1eb7c source paths c\u00f2n t\u1ed3n t\u1ea1i."
+        }
+      ]
+    },
+    "src/evaluation/types.py": {
+      "summary": "GT c\u00f3 class/visibility kh\u00e1c prediction; kh\u00f4ng d\u00f9ng Track \u0111\u1ec3 \u0111\u1ecdc nh\u1ea7m GT.",
+      "description": "GT c\u00f3 class/visibility kh\u00e1c prediction; kh\u00f4ng d\u00f9ng Track \u0111\u1ec3 \u0111\u1ecdc nh\u1ea7m GT.",
+      "definitions": [
+        {
+          "name": "GroundTruth",
+          "kind": "class",
+          "line": 10,
+          "doc": "M\u1ed9t annotation GT d\u1ea1ng ltwh, gi\u1eef nguy\u00ean t\u1ecda \u0111\u1ed9 k\u1ec3 c\u1ea3 box v\u01b0\u1ee3t bi\u00ean."
+        },
+        {
+          "name": "GroundTruth.__post_init__",
+          "kind": "function",
+          "line": 27,
+          "doc": ""
+        },
+        {
+          "name": "GroundTruth.evaluation_row",
+          "kind": "function",
+          "line": 42,
+          "doc": ""
         }
       ]
     },
@@ -1412,56 +1701,122 @@
         {
           "name": "environment_versions",
           "kind": "function",
-          "line": 36,
+          "line": 38,
           "doc": "Record numerical dependencies so a changed environment invalidates reuse."
         },
         {
           "name": "sha256_file",
           "kind": "function",
-          "line": 57,
+          "line": 59,
           "doc": "Hash file contents in bounded memory."
         },
         {
           "name": "fingerprint",
           "kind": "function",
-          "line": 66,
+          "line": 68,
           "doc": "Hash JSON-compatible settings deterministically."
         },
         {
           "name": "image_fingerprint",
           "kind": "function",
-          "line": 73,
+          "line": 75,
           "doc": "Read image bytes concurrently while preserving the original hash order."
         },
         {
           "name": "write_json",
           "kind": "function",
-          "line": 81,
-          "doc": "Replace a JSON report atomically."
+          "line": 83,
+          "doc": "Replace JSON atomically, retrying brief Windows file locks."
         },
         {
           "name": "read_sequences",
           "kind": "function",
-          "line": 92,
+          "line": 108,
           "doc": "Read the prepared dataset's timeline, without inferring it from detections."
         },
         {
           "name": "resolve_config",
           "kind": "function",
-          "line": 100,
+          "line": 116,
           "doc": "Apply the fixed baseline and validate operational options."
         },
         {
           "name": "find_sequence_images",
           "kind": "function",
-          "line": 148,
+          "line": 164,
           "doc": "Return the original frame numbers from the prepared tracking images."
         },
         {
           "name": "find_detection_csv",
           "kind": "function",
-          "line": 156,
+          "line": 172,
           "doc": "Resolve the explicit detector handoff convention."
+        }
+      ]
+    },
+    "src/tracking/deepsort_adapter.py": {
+      "summary": "Adapter baseline DeepSORT: d\u1eef li\u1ec7u d\u1ef1 \u00e1n <-> deep-sort-realtime.",
+      "description": "Adapter baseline DeepSORT: d\u1eef li\u1ec7u d\u1ef1 \u00e1n <-> deep-sort-realtime.\n\nKh\u00f4ng c\u00e0i package ho\u1eb7c t\u1ea3i model khi import module. Backend th\u1eadt ch\u1ec9 \u0111\u01b0\u1ee3c\nkh\u1edfi t\u1ea1o khi t\u1ea1o adapter; b\u00e0i ki\u1ec3m tra c\u00f3 th\u1ec3 truy\u1ec1n factory c\u1ee7a tracker gi\u1ea3.",
+      "definitions": [
+        {
+          "name": "DeepSortConfig",
+          "kind": "class",
+          "line": 18,
+          "doc": "T\u00ean tr\u01b0\u1eddng kh\u1edbp kwargs c\u1ee7a DeepSort, kh\u00f4ng ph\u1ea3i tham s\u1ed1 c\u1ee7a detector."
+        },
+        {
+          "name": "DeepSortConfig.__post_init__",
+          "kind": "function",
+          "line": 38,
+          "doc": ""
+        },
+        {
+          "name": "load_deepsort_config",
+          "kind": "function",
+          "line": 69,
+          "doc": "\u0110\u1ecdc ri\u00eang ph\u1ea7n tracking; ch\u01b0a c\u1ea7n \u0111i\u1ec1n sequence \u0111\u1ec3 ki\u1ec3m tra c\u1ea5u h\u00ecnh n\u00e0y."
+        },
+        {
+          "name": "_create_backend",
+          "kind": "function",
+          "line": 114,
+          "doc": "Lazy import \u0111\u1ec3 b\u1ed9 \u0111\u1ecdc d\u1eef li\u1ec7u kh\u00f4ng b\u1eaft bu\u1ed9c \u0111\u00e3 c\u00f3 PyTorch/DeepSORT."
+        },
+        {
+          "name": "DeepSortAdapter",
+          "kind": "class",
+          "line": 126,
+          "doc": "M\u1ed9t adapter cho m\u1ed9t sequence, nh\u1eadn c\u00e1c frame li\u00ean ti\u1ebfp t\u1eeb 1."
+        },
+        {
+          "name": "DeepSortAdapter.__init__",
+          "kind": "function",
+          "line": 133,
+          "doc": ""
+        },
+        {
+          "name": "DeepSortAdapter.reset",
+          "kind": "function",
+          "line": 141,
+          "doc": "T\u1ea1o backend m\u1edbi \u0111\u1ec3 x\u00f3a c\u1ea3 track, b\u1ed9 nh\u1edb \u0111\u1eb7c tr\u01b0ng v\u00e0 b\u1ed9 \u0111\u1ebfm ID."
+        },
+        {
+          "name": "DeepSortAdapter.update",
+          "kind": "function",
+          "line": 153,
+          "doc": "C\u1eadp nh\u1eadt \u0111\u00fang m\u1ed9t frame; kh\u00f4ng \u0111\u01b0\u1ee3c b\u1ecf qua frame c\u00f3 detections=[]."
+        }
+      ]
+    },
+    "src/tracking/detection_cache.py": {
+      "summary": "\u0110\u1ecdc CSV c\u1ee7a m\u1ed9t sequence; kh\u00f4ng ch\u1ea1y l\u1ea1i detector hay l\u1ecdc confidence.",
+      "description": "\u0110\u1ecdc CSV c\u1ee7a m\u1ed9t sequence; kh\u00f4ng ch\u1ea1y l\u1ea1i detector hay l\u1ecdc confidence.",
+      "definitions": [
+        {
+          "name": "load_detection_cache",
+          "kind": "function",
+          "line": 15,
+          "doc": "Nh\u00f3m detection theo frame; frame v\u1eafng m\u1eb7t \u0111\u01b0\u1ee3c \u0111\u1ecdc b\u1eb1ng cache.get(id, [])."
         }
       ]
     },
@@ -1562,44 +1917,134 @@
         {
           "name": "_validate_boxes",
           "kind": "function",
-          "line": 139,
+          "line": 141,
           "doc": "Reject invalid identifiers or numeric geometry before masking any frames."
         },
         {
           "name": "_iou",
           "kind": "function",
-          "line": 162,
+          "line": 164,
           "doc": "Full-box xywh IoU; canonical GT coordinates remain unchanged."
         },
         {
           "name": "_metric_data",
           "kind": "function",
-          "line": 179,
+          "line": 181,
           "doc": "Map IDs to contiguous metric indices without breaking identity at gaps."
         },
         {
           "name": "_summary",
           "kind": "function",
-          "line": 217,
+          "line": 219,
           "doc": "Expose score percentages and integer counts."
         },
         {
           "name": "_combine",
           "kind": "function",
-          "line": 233,
+          "line": 235,
           "doc": ""
         },
         {
           "name": "_plain",
           "kind": "function",
-          "line": 245,
+          "line": 247,
           "doc": ""
         },
         {
           "name": "evaluate_run",
           "kind": "function",
-          "line": 257,
-          "doc": "Evaluate a saved class-aware tracking run with the explicit project protocol."
+          "line": 259,
+          "doc": "Evaluate vehicle trajectories, optionally keeping the four classes separate."
+        },
+        {
+          "name": "aggregate_saved",
+          "kind": "function",
+          "line": 415,
+          "doc": "Combine saved single-vehicle metric internals for a test subset."
+        }
+      ]
+    },
+    "src/tracking/export_mot.py": {
+      "summary": "Xu\u1ea5t prediction, KH\u00d4NG ghi ho\u1eb7c thay \u0111\u1ed5i ground truth c\u1ee7a data pipeline.",
+      "description": "Xu\u1ea5t prediction, KH\u00d4NG ghi ho\u1eb7c thay \u0111\u1ed5i ground truth c\u1ee7a data pipeline.\n\nFile MOT-like d\u00f9ng 10 c\u1ed9t, gi\u1eef g\u1ed1c t\u1ecda \u0111\u1ed9 n\u1ed9i b\u1ed9 0-based. Evaluator t\u01b0\u01a1ng lai\nph\u1ea3i \u0111\u1ed1i chi\u1ebfu/chu\u1ea9n h\u00f3a c\u1ea3 GT v\u00e0 prediction tr\u01b0\u1edbc khi g\u1ecdi loader b\u00ean ngo\u00e0i.",
+      "definitions": [
+        {
+          "name": "mot_row",
+          "kind": "function",
+          "line": 20,
+          "doc": "Score -1 ch\u1ec9 l\u00e0 sentinel kh\u00f4ng bi\u1ebft, kh\u00f4ng ph\u1ea3i confidence \u0111\u01b0\u1ee3c suy ra."
+        },
+        {
+          "name": "TrackOutputWriter",
+          "kind": "class",
+          "line": 33,
+          "doc": "Ghi theo frame \u0111\u1ec3 kh\u00f4ng gi\u1eef to\u00e0n b\u1ed9 prediction trong RAM."
+        },
+        {
+          "name": "TrackOutputWriter.__init__",
+          "kind": "function",
+          "line": 40,
+          "doc": ""
+        },
+        {
+          "name": "TrackOutputWriter.__enter__",
+          "kind": "function",
+          "line": 46,
+          "doc": ""
+        },
+        {
+          "name": "TrackOutputWriter.write_frame",
+          "kind": "function",
+          "line": 65,
+          "doc": ""
+        },
+        {
+          "name": "TrackOutputWriter.__exit__",
+          "kind": "function",
+          "line": 91,
+          "doc": ""
+        }
+      ]
+    },
+    "src/tracking/factory.py": {
+      "summary": "Ch\u1ecdn tracker qua c\u1ea5u h\u00ecnh; kh\u00f4ng kh\u1edfi t\u1ea1o backend khi ch\u1ec9 \u0111\u1ecdc YAML.",
+      "description": "Ch\u1ecdn tracker qua c\u1ea5u h\u00ecnh; kh\u00f4ng kh\u1edfi t\u1ea1o backend khi ch\u1ec9 \u0111\u1ecdc YAML.",
+      "definitions": [
+        {
+          "name": "TrackerSpec",
+          "kind": "class",
+          "line": 12,
+          "doc": "Th\u00f4ng tin \u0111\u00e3 validate, t\u00e1ch b\u01b0\u1edbc \u0111\u1ecdc c\u1ea5u h\u00ecnh kh\u1ecfi b\u01b0\u1edbc t\u1ea1o backend."
+        },
+        {
+          "name": "TrackerSpec.output_policy",
+          "kind": "function",
+          "line": 19,
+          "doc": ""
+        },
+        {
+          "name": "TrackerSpec.score_source",
+          "kind": "function",
+          "line": 23,
+          "doc": ""
+        },
+        {
+          "name": "load_tracker_spec",
+          "kind": "function",
+          "line": 29,
+          "doc": "T\u00ean thu\u1eadt to\u00e1n ph\u1ea3i kh\u1edbp ch\u00ednh x\u00e1c; kh\u00f4ng \u00e2m th\u1ea7m fallback sang DeepSORT."
+        },
+        {
+          "name": "create_tracker",
+          "kind": "function",
+          "line": 49,
+          "doc": "M\u1ed9t l\u1ea7n g\u1ecdi t\u1ea1o m\u1ed9t adapter m\u1edbi; sequence ch\u1ea1y tu\u1ea7n t\u1ef1, kh\u00f4ng chia s\u1ebb ID."
+        },
+        {
+          "name": "tracker_runtime_info",
+          "kind": "function",
+          "line": 58,
+          "doc": "Ghi nh\u1eadn backend v\u00e0 package \u0111ang d\u00f9ng, kh\u00f4ng y\u00eau c\u1ea7u package tracker kh\u00e1c."
         }
       ]
     },
@@ -1660,6 +2105,102 @@
           "kind": "function",
           "line": 4,
           "doc": "Preserve upstream matching; expire unmatched tracks even without low scores."
+        }
+      ]
+    },
+    "src/tracking/ocsort_adapter.py": {
+      "summary": "Chuy\u1ec3n d\u1eef li\u1ec7u project sang OC-SORT c\u1ed1 \u0111\u1ecbnh phi\u00ean b\u1ea3n, kh\u00f4ng s\u1eeda thu\u1eadt to\u00e1n.",
+      "description": "Chuy\u1ec3n d\u1eef li\u1ec7u project sang OC-SORT c\u1ed1 \u0111\u1ecbnh phi\u00ean b\u1ea3n, kh\u00f4ng s\u1eeda thu\u1eadt to\u00e1n.\n\nBackend ch\u1ec9 \u0111\u01b0\u1ee3c import khi kh\u1edfi t\u1ea1o tracker th\u1eadt. \u0110\u1ecdc c\u1ea5u h\u00ecnh ho\u1eb7c import\npackage tracking kh\u00f4ng c\u00e0i dependency, t\u1ea3i code/model hay t\u1ea1o tracker.",
+      "definitions": [
+        {
+          "name": "OCSortConfig",
+          "kind": "class",
+          "line": 21,
+          "doc": "C\u00e1c kwargs c\u1ee7a constructor upstream; kh\u00f4ng ch\u1ee9a c\u1ea5u h\u00ecnh evaluator."
+        },
+        {
+          "name": "OCSortConfig.__post_init__",
+          "kind": "function",
+          "line": 37,
+          "doc": ""
+        },
+        {
+          "name": "load_ocsort_config",
+          "kind": "function",
+          "line": 56,
+          "doc": "\u0110\u1ecdc ph\u1ea7n tracking, kh\u00f4ng y\u00eau c\u1ea7u dataset \u0111\u00e3 t\u1ea3i ho\u1eb7c \u0111i\u1ec1n \u0111\u01b0\u1eddng d\u1eabn."
+        },
+        {
+          "name": "_create_backend",
+          "kind": "function",
+          "line": 95,
+          "doc": "Lazy import; kh\u00f4ng t\u00e1c \u0111\u1ed9ng t\u1edbi dependency c\u1ee7a lu\u1ed3ng DeepSORT."
+        },
+        {
+          "name": "OCSortAdapter",
+          "kind": "class",
+          "line": 107,
+          "doc": "M\u1ed9t sequence, update li\u00ean ti\u1ebfp t\u1eeb frame 1; gi\u1eef output policy upstream."
+        },
+        {
+          "name": "OCSortAdapter.__init__",
+          "kind": "function",
+          "line": 115,
+          "doc": ""
+        },
+        {
+          "name": "OCSortAdapter.reset",
+          "kind": "function",
+          "line": 122,
+          "doc": "T\u1ea1o backend m\u1edbi; n\u1ebfu kh\u1edfi t\u1ea1o l\u1ed7i th\u00ec kh\u00f4ng ti\u1ebfp t\u1ee5c tr\u00ean tr\u1ea1ng th\u00e1i c\u0169."
+        },
+        {
+          "name": "OCSortAdapter.update",
+          "kind": "function",
+          "line": 130,
+          "doc": "Ki\u1ec3m tra \u0111\u1ea7u v\u00e0o tr\u01b0\u1edbc khi thay \u0111\u1ed5i tr\u1ea1ng th\u00e1i backend."
+        }
+      ]
+    },
+    "src/tracking/ocsort_metadata.py": {
+      "summary": "Read-only observation trace around the pinned OC-SORT core.",
+      "description": "Read-only observation trace around the pinned OC-SORT core.\n\nThe upstream algorithm files stay byte-identical. We run the SAME update\nbytecode with a private globals dictionary whose track constructor records the\nactual observation passed to initialization/update. No extra association, no\nIoU matching after tracking, no change to Kalman state or output rows.",
+      "definitions": [
+        {
+          "name": "_ObservedTrack",
+          "kind": "class",
+          "line": 16,
+          "doc": ""
+        },
+        {
+          "name": "_ObservedTrack.__init__",
+          "kind": "function",
+          "line": 17,
+          "doc": ""
+        },
+        {
+          "name": "_ObservedTrack.update",
+          "kind": "function",
+          "line": 23,
+          "doc": ""
+        },
+        {
+          "name": "ObservedOCSort",
+          "kind": "class",
+          "line": 36,
+          "doc": "Native outputs plus current-frame observations keyed by positive ID."
+        },
+        {
+          "name": "ObservedOCSort.__init__",
+          "kind": "function",
+          "line": 43,
+          "doc": ""
+        },
+        {
+          "name": "ObservedOCSort.update",
+          "kind": "function",
+          "line": 47,
+          "doc": ""
         }
       ]
     },
@@ -1886,68 +2427,218 @@
         {
           "name": "_val",
           "kind": "function",
-          "line": 49,
+          "line": 64,
           "doc": ""
         },
         {
           "name": "validation_groups",
           "kind": "function",
-          "line": 68,
+          "line": 83,
           "doc": "Reject a changed split before selecting any tracking parameters."
         },
         {
           "name": "_inputs",
           "kind": "function",
-          "line": 77,
+          "line": 92,
           "doc": "Bind an experiment to source CSV bytes rather than its folder name."
         },
         {
           "name": "_code",
           "kind": "function",
-          "line": 89,
+          "line": 104,
           "doc": "Fingerprint the mapper, lifecycle and upstream tracker code."
         },
         {
           "name": "_preflight",
           "kind": "function",
-          "line": 98,
+          "line": 113,
           "doc": ""
         },
         {
           "name": "_start",
           "kind": "function",
-          "line": 117,
+          "line": 132,
           "doc": ""
         },
         {
           "name": "_rank",
           "kind": "function",
-          "line": 136,
+          "line": 151,
           "doc": ""
         },
         {
           "name": "_trial",
           "kind": "function",
-          "line": 146,
+          "line": 163,
           "doc": ""
         },
         {
           "name": "run_smoke",
           "kind": "function",
-          "line": 200,
+          "line": 226,
           "doc": "Compare both reviewed camera methods on three complete videos."
         },
         {
           "name": "tune",
           "kind": "function",
-          "line": 272,
+          "line": 298,
           "doc": "Select on Tune-8 only; Hold-out-4 is reserved for confirmation."
         },
         {
           "name": "confirm_validation",
           "kind": "function",
-          "line": 435,
+          "line": 467,
           "doc": "Freeze the Tune-8 winner before comparing it on Hold-out-4."
+        }
+      ]
+    },
+    "src/tracking/types.py": {
+      "summary": "H\u1ee3p \u0111\u1ed3ng d\u1eef li\u1ec7u n\u1ed9i b\u1ed9; ch\u01b0a ph\u1ee5 thu\u1ed9c YOLO, DeepSORT ho\u1eb7c TrackEval.",
+      "description": "H\u1ee3p \u0111\u1ed3ng d\u1eef li\u1ec7u n\u1ed9i b\u1ed9; ch\u01b0a ph\u1ee5 thu\u1ed9c YOLO, DeepSORT ho\u1eb7c TrackEval.\n\nFrame b\u1eaft \u0111\u1ea7u t\u1eeb 1. Box d\u00f9ng pixel tr\u00ean \u1ea3nh g\u1ed1c, t\u1ecda \u0111\u1ed9 b\u1eaft \u0111\u1ea7u t\u1eeb 0.\nVi\u1ec7c chuy\u1ec3n sang \u0111\u1ecbnh d\u1ea1ng c\u1ee7a th\u01b0 vi\u1ec7n tracker ho\u1eb7c file MOT s\u1ebd n\u1eb1m \u1edf adapter.",
+      "definitions": [
+        {
+          "name": "_check_integer",
+          "kind": "function",
+          "line": 12,
+          "doc": "Kh\u00f4ng ch\u1ea5p nh\u1eadn bool d\u00f9 Python xem bool l\u00e0 m\u1ed9t ki\u1ec3u s\u1ed1 nguy\u00ean."
+        },
+        {
+          "name": "_check_finite",
+          "kind": "function",
+          "line": 20,
+          "doc": "Lo\u1ea1i NaN v\u00e0 v\u00f4 c\u1ef1c \u0111\u1ec3 kh\u00f4ng \u0111\u01b0a d\u1eef li\u1ec7u l\u1ed7i v\u00e0o tracker/evaluator."
+        },
+        {
+          "name": "_check_confidence",
+          "kind": "function",
+          "line": 28,
+          "doc": ""
+        },
+        {
+          "name": "BoundingBox",
+          "kind": "class",
+          "line": 35,
+          "doc": "Box xyxy tr\u00ean \u1ea3nh g\u1ed1c: x t\u0103ng sang ph\u1ea3i, y t\u0103ng xu\u1ed1ng d\u01b0\u1edbi."
+        },
+        {
+          "name": "BoundingBox.__post_init__",
+          "kind": "function",
+          "line": 48,
+          "doc": ""
+        },
+        {
+          "name": "BoundingBox.width",
+          "kind": "function",
+          "line": 55,
+          "doc": ""
+        },
+        {
+          "name": "BoundingBox.height",
+          "kind": "function",
+          "line": 59,
+          "doc": ""
+        },
+        {
+          "name": "Detection",
+          "kind": "class",
+          "line": 64,
+          "doc": "M\u1ed9t quan s\u00e1t t\u1eeb detector; ch\u01b0a c\u00f3 danh t\u00ednh xuy\u00ean th\u1eddi gian."
+        },
+        {
+          "name": "Detection.__post_init__",
+          "kind": "function",
+          "line": 76,
+          "doc": ""
+        },
+        {
+          "name": "Track",
+          "kind": "class",
+          "line": 85,
+          "doc": "M\u1ed9t k\u1ebft qu\u1ea3 tracking t\u1ea1i m\u1ed9t frame, kh\u00f4ng ph\u1ea3i to\u00e0n b\u1ed9 qu\u1ef9 \u0111\u1ea1o."
+        },
+        {
+          "name": "Track.__post_init__",
+          "kind": "function",
+          "line": 103,
+          "doc": ""
+        },
+        {
+          "name": "SequenceMetadata",
+          "kind": "class",
+          "line": 120,
+          "doc": "Th\u00f4ng tin m\u1ed9t sequence, k\u1ec3 c\u1ea3 nh\u1eefng frame kh\u00f4ng c\u00f3 detection."
+        },
+        {
+          "name": "SequenceMetadata.__post_init__",
+          "kind": "function",
+          "line": 134,
+          "doc": ""
+        }
+      ]
+    },
+    "src/tracking/visualization.py": {
+      "summary": "V\u1ebd tr\u00ean b\u1ea3n sao \u1ea3nh v\u00e0 ghi/ki\u1ec3m ch\u1ee9ng video, \u0111\u1ed9c l\u1eadp v\u1edbi thu\u1eadt to\u00e1n tracker.",
+      "description": "V\u1ebd tr\u00ean b\u1ea3n sao \u1ea3nh v\u00e0 ghi/ki\u1ec3m ch\u1ee9ng video, \u0111\u1ed9c l\u1eadp v\u1edbi thu\u1eadt to\u00e1n tracker.",
+      "definitions": [
+        {
+          "name": "VisualizationConfig",
+          "kind": "class",
+          "line": 14,
+          "doc": ""
+        },
+        {
+          "name": "load_visualization_config",
+          "kind": "function",
+          "line": 21,
+          "doc": "Optional display-only configuration; null path means no region source."
+        },
+        {
+          "name": "track_color",
+          "kind": "function",
+          "line": 43,
+          "doc": "M\u00e0u BGR ch\u1ec9 ph\u1ee5 thu\u1ed9c ID; kh\u00f4ng \u0111\u1ed5i khi th\u1ee9 t\u1ef1 track thay \u0111\u1ed5i."
+        },
+        {
+          "name": "draw_tracks",
+          "kind": "function",
+          "line": 48,
+          "doc": "Kh\u00f4ng v\u1ebd l\u00ean frame g\u1ed1c v\u00ec \u1ea3nh \u0111\u00f3 c\u00f2n \u0111\u01b0\u1ee3c d\u00f9ng \u0111\u1ec3 tr\u00edch xu\u1ea5t \u0111\u1eb7c tr\u01b0ng."
+        },
+        {
+          "name": "AnnotatedVideoWriter",
+          "kind": "class",
+          "line": 109,
+          "doc": "MP4/mp4v theo FPS v\u00e0 k\u00edch th\u01b0\u1edbc g\u1ed1c, kh\u00f4ng t\u1ef1 resize frame."
+        },
+        {
+          "name": "AnnotatedVideoWriter.__init__",
+          "kind": "function",
+          "line": 112,
+          "doc": ""
+        },
+        {
+          "name": "AnnotatedVideoWriter.__enter__",
+          "kind": "function",
+          "line": 117,
+          "doc": ""
+        },
+        {
+          "name": "AnnotatedVideoWriter.write",
+          "kind": "function",
+          "line": 133,
+          "doc": ""
+        },
+        {
+          "name": "AnnotatedVideoWriter.__exit__",
+          "kind": "function",
+          "line": 141,
+          "doc": ""
+        },
+        {
+          "name": "verify_video",
+          "kind": "function",
+          "line": 147,
+          "doc": "Gi\u1ea3i m\u00e3 t\u1eebng frame sau release; kh\u00f4ng ch\u1ec9 tin metadata frame count."
         }
       ]
     }

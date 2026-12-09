@@ -321,7 +321,7 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(result["HOTA"], 100)
         self.assertEqual(result["sequence_mean"]["HOTA"], 100)
         self.assertEqual(result["per_class"][0]["class_name"], "vehicle")
-        from scripts.tracking.run_tracking_test import aggregate_saved
+        from src.tracking.evaluation import aggregate_saved
 
         saved = aggregate_saved(self.run / "evaluation", [self.seq])
         self.assertEqual(saved["HOTA"], result["HOTA"])
@@ -372,7 +372,7 @@ class TrackingTests(unittest.TestCase):
         )
         self.assertEqual(result["sequence_mean"]["HOTA"], 50)
         self.assertGreater(result["HOTA"], 50)
-        from scripts.tracking.run_tracking_test import aggregate_saved
+        from src.tracking.evaluation import aggregate_saved
 
         saved = aggregate_saved(self.run / "evaluation", [self.seq, "S2"])
         self.assertAlmostEqual(saved["HOTA"], result["HOTA"])
@@ -682,6 +682,12 @@ class TrackingTests(unittest.TestCase):
         from src.tracking.review import calibration_widget
 
         for path in sorted((ROOT / "notebooks/tracking").glob("*.ipynb")):
+            if path.name not in {
+                "00_camera_calibration.ipynb", "01_ucmc_smoke_and_evaluation.ipynb",
+                "02_ucmc_validation_and_tuning.ipynb", "03_tracking_case_analysis.ipynb",
+                "04_ucmc_before_after_test.ipynb",
+            }:
+                continue  # Other members' notebooks have separate setup/contract tests.
             notebook = nbformat.read(path, as_version=4)
             nbformat.validate(notebook)
             for i, cell in enumerate(notebook.cells):

@@ -1,7 +1,33 @@
 """Lọc prediction hoặc track nằm chủ yếu trong vùng DETRAC ignore."""
 import math
+import csv
+from pathlib import Path
 
 import numpy as np
+
+
+def load_ignored_regions(path, sequence):
+    """Read sequence-specific XYWH for display; never filter tracker input.
+
+    Evaluation keeps its existing preparation/parser/filter policy unchanged.
+    """
+    regions = []
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, strict=True)
+        fields = reader.fieldnames
+        if (fields is None or len(fields) != len(set(fields))
+                or not {"sequence", "x", "y", "w", "h"}.issubset(fields)):
+            raise ValueError(f"{path}: invalid ignore-region header")
+        for row in reader:
+            if None in row or any(v is None for v in row.values()):
+                raise ValueError(f"{path}: line {reader.line_num}: invalid columns")
+            if row["sequence"] != sequence:
+                continue
+            box = tuple(float(row[k]) for k in ("x", "y", "w", "h"))
+            if not all(math.isfinite(v) for v in box) or box[2] <= 0 or box[3] <= 0:
+                raise ValueError(f"{path}: line {reader.line_num}: invalid ignore box")
+            regions.append(box)
+    return regions
 
 
 def filter_ignored_boxes(boxes, regions, width, height, threshold=0.5):

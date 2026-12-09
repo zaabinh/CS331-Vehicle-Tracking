@@ -39,7 +39,7 @@ def main():
     parser.add_argument(
         "--frozen",
         type=Path,
-        default=ROOT / "outputs/tracking/val_E10_singleclass_v2/frozen_for_test",
+        default=ROOT / "configs/frozen/ucmc",
     )
     parser.add_argument(
         "--before", type=Path, default=ROOT / "outputs/tracking/test_E10_upstream_v1"
@@ -63,7 +63,7 @@ def main():
         selection = json.loads((args.frozen / "selection.json").read_text())
         assert selection["fix_coasting"] is True
         assert (
-            sha256_file(args.frozen / "calibration.json")
+            sha256_file(args.frozen / "registry_reviewed_h100_4f0dde18.json")
             == selection["calibration_sha256"]
         )
         assert (
@@ -89,7 +89,7 @@ def main():
             run_tracking(
                 args.dataset,
                 args.detections,
-                args.frozen / "calibration.json",
+                args.frozen / "registry_reviewed_h100_4f0dde18.json",
                 runs[name],
                 before_config if name == "Before" else selection["config"],
                 method="homography",

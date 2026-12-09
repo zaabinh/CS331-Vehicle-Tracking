@@ -30,3 +30,8 @@ python scripts/tracking/tracking_pipeline.py confirm-val --split val --calibrati
 ```
 
 Freeze files: `frozen_for_test/selection.json`, `ucmc_frozen_for_test.yaml`, `calibration.json`, `detection_handoff.json`, and `confirmation.json`. Publish the validated bundle to Drive before starting local test. Use these exact files on all 40 test sequences, then evaluate with `--evaluation-class-mode class_agnostic`. Do not tune after viewing test scores. Holdout/test were inspected historically; do not describe them as never-seen data across the entire project.
+
+
+## Code layout after synchronization (2026-12-09)
+
+DeepSORT/OC-SORT adapters and evaluators are now included in this repository; their notebooks live under notebooks/tracking. Frozen E10 test inputs are under configs/frozen. Historical paths in the comparison above describe the original tuning sessions; use docs/tracking/USAGE.md for current execution paths. The tuning policy and reported measurements are unchanged.

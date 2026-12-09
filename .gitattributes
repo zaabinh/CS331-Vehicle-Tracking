@@ -1,2 +1,6 @@
 # Preserve patch bytes; blank diff context lines intentionally contain a space.
 patches/*.patch -text -whitespace
+# Preserve original SHA256 across Windows and Linux checkouts.
+configs/frozen/** -text -whitespace
+# Vendored sources keep upstream bytes for UPSTREAM.json verification.
+src/tracking/_vendor/** -text -whitespace

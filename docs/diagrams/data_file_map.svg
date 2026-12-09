@@ -149,7 +149,7 @@ Các helper đọc YAML, ghi JSON/CSV, tính checksum, copy ảnh, clip bbox và
 <text x="1044" y="172" font-size="11" fill="#475569">src/data</text>
 <text class="file-summary" x="1044" y="195" font-size="12" fill="#334155">Khởi tạo Python package</text>
 </g>
-<g class="node" id="data-n10" data-path="src/data/ignore_regions.py" data-search="src/data/ignore_regions.py Lọc box theo union của vùng ignore Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp. filter_ignored_boxes" tabindex="0">
+<g class="node" id="data-n10" data-path="src/data/ignore_regions.py" data-search="src/data/ignore_regions.py Lọc box theo union của vùng ignore Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp. load_ignored_regions filter_ignored_boxes" tabindex="0">
 <title>src/data/ignore_regions.py
 Tạo union mask bằng integral image, tính tỷ lệ giao trên phần bbox nhìn thấy. Được evaluation/analysis dùng để lọc GT và prediction theo threshold mà không đếm đôi vùng chồng lặp.</title>
 <rect x="1032" y="254" width="312" height="102" rx="8" fill="#ecfdf5" stroke="#34d399"/>

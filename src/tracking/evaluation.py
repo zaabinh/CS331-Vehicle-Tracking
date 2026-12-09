@@ -410,3 +410,34 @@ def evaluate_run(dataset, run_dir, upstream=None, sequences=None, output_dir=Non
     write_json(output / "metrics.json", _plain(all_results))
     write_json(output / "summary.json", result)
     return result
+
+
+def aggregate_saved(directory, sequences):
+    """Combine saved single-vehicle metric internals for a test subset."""
+    directory = Path(directory)
+
+    def restore(value):
+        if isinstance(value, list):
+            return np.asarray(value)
+        if isinstance(value, dict):
+            return {key: restore(item) for key, item in value.items()}
+        return value
+
+    results = restore(json.loads((directory / "metrics.json").read_text()))
+    combined = {
+        key: metric.combine_sequences(
+            {s: results[s]["vehicle"][key] for s in sequences}
+        )
+        for key, metric in _metrics(DEFAULT_UPSTREAM).items()
+    }
+    table = (
+        pd.read_csv(directory / "per_sequence.csv").set_index("sequence").loc[sequences]
+    )
+    return dict(
+        **_summary(combined),
+        sequences=sequences,
+        frames=int(table.num_frames.sum()),
+        evaluated_frames=int(table.evaluated_frames.sum()),
+        evaluated_gt_count=int(table.evaluated_gt_count.sum()),
+        sequence_mean=table[["HOTA", "IDF1", "MOTA", "AssA", "DetA"]].mean().to_dict(),
+    )

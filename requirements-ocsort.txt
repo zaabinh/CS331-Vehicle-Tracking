@@ -1,0 +1,2 @@
+# OC-SORT is vendored at the commit recorded in UPSTREAM.json.
+-r requirements-tracking.txt
