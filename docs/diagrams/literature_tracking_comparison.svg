@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="title desc">
+<title id="title">Vehicle tracking on UA-DETRAC: literature comparison</title><desc id="desc">Grouped horizontal bars for HOTA, IDF1 and MOTA across ten pipelines. Protocols differ; missing metrics are omitted.</desc>
+<rect width="1200" height="800" rx="12" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#192e45">
+<text x="30" y="40" font-size="27" font-weight="700">Vehicle tracking on UA-DETRAC</text>
+<text x="30" y="65" font-size="15" fill="#526579">Literature comparison · tracking scores (%) · evaluation protocols may differ</text>
+<rect x="795" y="27" width="18" height="11" rx="2" fill="#d44762"/><text x="820" y="38" font-size="15" font-weight="600">HOTA</text>
+<rect x="921" y="27" width="18" height="11" rx="2" fill="#16828b"/><text x="946" y="38" font-size="15" font-weight="600">IDF1</text>
+<rect x="1047" y="27" width="18" height="11" rx="2" fill="#506d9b"/><text x="1072" y="38" font-size="15" font-weight="600">MOTA</text>
+<line x1="400" x2="400" y1="102" y2="727" stroke="#e2e8f0"/><text x="400" y="94" text-anchor="middle" font-size="13" fill="#526579">0</text>
+<line x1="538" x2="538" y1="102" y2="727" stroke="#e2e8f0"/><text x="538" y="94" text-anchor="middle" font-size="13" fill="#526579">20</text>
+<line x1="676" x2="676" y1="102" y2="727" stroke="#e2e8f0"/><text x="676" y="94" text-anchor="middle" font-size="13" fill="#526579">40</text>
+<line x1="814" x2="814" y1="102" y2="727" stroke="#e2e8f0"/><text x="814" y="94" text-anchor="middle" font-size="13" fill="#526579">60</text>
+<line x1="952" x2="952" y1="102" y2="727" stroke="#e2e8f0"/><text x="952" y="94" text-anchor="middle" font-size="13" fill="#526579">80</text>
+<line x1="1090" x2="1090" y1="102" y2="727" stroke="#e2e8f0"/><text x="1090" y="94" text-anchor="middle" font-size="13" fill="#526579">100</text>
+<text x="30" y="127" font-size="17" font-weight="400">Evolving Boxes + KIOU</text><text x="30" y="146" font-size="13" fill="#526579">Wen et al. (2020) [1] · peak MOTA</text>
+<rect x="400" y="143" width="428.49" height="11" rx="2" fill="#506d9b"/><text x="835.49" y="153" font-size="13" font-weight="400">62.10</text>
+<text x="30" y="189" font-size="17" font-weight="400">EMOT (joint detection &amp; tracking)</text><text x="30" y="208" font-size="13" fill="#526579">Lee et al. (2021) [2]</text>
+<rect x="400" y="205" width="472.65" height="11" rx="2" fill="#506d9b"/><text x="879.65" y="215" font-size="13" font-weight="400">68.50</text>
+<text x="30" y="251" font-size="17" font-weight="400">YOLO11-m + ByteTrack</text><text x="30" y="270" font-size="13" fill="#526579">Dikilitaş &amp; Sayar (2026) [3]</text>
+<rect x="400" y="233" width="458.16" height="11" rx="2" fill="#d44762"/><text x="865.16" y="243" font-size="13" font-weight="400">66.40</text>
+<rect x="400" y="250" width="541.65" height="11" rx="2" fill="#16828b"/><text x="948.65" y="260" font-size="13" font-weight="400">78.50</text>
+<rect x="400" y="267" width="462.99" height="11" rx="2" fill="#506d9b"/><text x="869.99" y="277" font-size="13" font-weight="400">67.10</text>
+<text x="30" y="313" font-size="17" font-weight="400">YOLO11-m + BoT-SORT</text><text x="30" y="332" font-size="13" fill="#526579">Dikilitaş &amp; Sayar (2026) [3]</text>
+<rect x="400" y="295" width="469.89" height="11" rx="2" fill="#d44762"/><text x="876.89" y="305" font-size="13" font-weight="400">68.10</text>
+<rect x="400" y="312" width="545.10" height="11" rx="2" fill="#16828b"/><text x="952.10" y="322" font-size="13" font-weight="400">79.00</text>
+<rect x="400" y="329" width="471.96" height="11" rx="2" fill="#506d9b"/><text x="878.96" y="339" font-size="13" font-weight="400">68.40</text>
+<text x="30" y="375" font-size="17" font-weight="400">YOLO11-m + OC-SORT</text><text x="30" y="394" font-size="13" fill="#526579">Dikilitaş &amp; Sayar (2026) [3]</text>
+<rect x="400" y="357" width="460.23" height="11" rx="2" fill="#d44762"/><text x="867.23" y="367" font-size="13" font-weight="400">66.70</text>
+<rect x="400" y="374" width="533.37" height="11" rx="2" fill="#16828b"/><text x="940.37" y="384" font-size="13" font-weight="400">77.30</text>
+<rect x="400" y="391" width="470.58" height="11" rx="2" fill="#506d9b"/><text x="877.58" y="401" font-size="13" font-weight="400">68.20</text>
+<text x="30" y="437" font-size="17" font-weight="400">YOLOv11s KD + ByteTrack</text><text x="30" y="456" font-size="13" fill="#526579">Meskova et al. (2026) [4]</text>
+<rect x="400" y="436" width="617.96" height="11" rx="2" fill="#16828b"/><text x="1024.96" y="446" font-size="13" font-weight="400">89.56</text>
+<rect x="400" y="453" width="550.21" height="11" rx="2" fill="#506d9b"/><text x="957.21" y="463" font-size="13" font-weight="400">79.74</text>
+<text x="30" y="499" font-size="17" font-weight="400">YOLOv11s KD + BoT-SORT</text><text x="30" y="518" font-size="13" fill="#526579">Meskova et al. (2026) [4]</text>
+<rect x="400" y="498" width="617.55" height="11" rx="2" fill="#16828b"/><text x="1024.55" y="508" font-size="13" font-weight="400">89.50</text>
+<rect x="400" y="515" width="558.49" height="11" rx="2" fill="#506d9b"/><text x="965.49" y="525" font-size="13" font-weight="400">80.94</text>
+<rect x="20" y="537" width="1158" height="59" rx="4" fill="#fff0f3" fill-opacity=".74"/><rect x="20" y="537" width="4" height="59" fill="#d44762"/>
+<text x="30" y="561" font-size="17" font-weight="700">YOLO26-L E10 + DeepSORT</text><text x="30" y="580" font-size="13" fill="#b72f50">This project (2026)</text>
+<rect x="400" y="543" width="537.79" height="11" rx="2" fill="#d44762"/><text x="944.79" y="553" font-size="13" font-weight="700">77.94</text>
+<rect x="400" y="560" width="594.09" height="11" rx="2" fill="#16828b"/><text x="1001.09" y="570" font-size="13" font-weight="700">86.10</text>
+<rect x="400" y="577" width="565.73" height="11" rx="2" fill="#506d9b"/><text x="972.73" y="587" font-size="13" font-weight="700">81.99</text>
+<rect x="20" y="599" width="1158" height="59" rx="4" fill="#fff0f3" fill-opacity=".74"/><rect x="20" y="599" width="4" height="59" fill="#d44762"/>
+<text x="30" y="623" font-size="17" font-weight="700">YOLO26-L E10 + OC-SORT</text><text x="30" y="642" font-size="13" fill="#b72f50">This project (2026)</text>
+<rect x="400" y="605" width="539.99" height="11" rx="2" fill="#d44762"/><text x="946.99" y="615" font-size="13" font-weight="700">78.26</text>
+<rect x="400" y="622" width="599.68" height="11" rx="2" fill="#16828b"/><text x="1006.68" y="632" font-size="13" font-weight="700">86.91</text>
+<rect x="400" y="639" width="569.18" height="11" rx="2" fill="#506d9b"/><text x="976.18" y="649" font-size="13" font-weight="700">82.49</text>
+<rect x="20" y="661" width="1158" height="59" rx="4" fill="#fff0f3" fill-opacity=".74"/><rect x="20" y="661" width="4" height="59" fill="#d44762"/>
+<text x="30" y="685" font-size="17" font-weight="700">YOLO26-L E10 + UCMCTrack</text><text x="30" y="704" font-size="13" fill="#b72f50">This project (2026)</text>
+<rect x="400" y="667" width="545.24" height="11" rx="2" fill="#d44762"/><text x="952.24" y="677" font-size="13" font-weight="700">79.02</text>
+<rect x="400" y="684" width="605.41" height="11" rx="2" fill="#16828b"/><text x="1012.41" y="694" font-size="13" font-weight="700">87.74</text>
+<rect x="400" y="701" width="568.84" height="11" rx="2" fill="#506d9b"/><text x="975.84" y="711" font-size="13" font-weight="700">82.44</text>
+<text x="30" y="754" font-size="13" fill="#526579">[1] Wen et al., CVIU 2020 · [2] Lee et al., Sensors 2021 · [3] Dikilitaş &amp; Sayar, Sensors 2026 · [4] Meskova et al., Sensors 2026</text><text x="30" y="775" font-size="13" fill="#526579">Peak MOTA is not PR-MOTA. Missing metrics are omitted, not zero. See README for DOI links and protocol differences.</text></g></svg>
