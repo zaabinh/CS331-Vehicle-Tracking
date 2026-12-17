@@ -1,5 +1,11 @@
 # Vehicle Detection & Tracking — UA-DETRAC
 
+## Project links
+
+- [Tracking Demo](https://pduytan-vehicle-tracking-yolo26.hf.space/)
+
+The page was reachable over public HTTP on 17 December 2026. End-to-end inference and parity with the current repository revision have not been verified.
+
 Chuẩn bị dữ liệu → YOLO26-L E10 → DeepSORT / OC-SORT / UCMCTrack → TrackEval.
 Code chạy trên local Windows/Linux và Google Colab; data, weights và kết quả lưu riêng.
 
